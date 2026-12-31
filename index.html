@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 Renovation & DIY Tracker — Engadine NSW</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            sage: {
+              50: '#f4f7f5',
+              100: '#e4ebe6',
+              200: '#cbd8cf',
+              300: '#a6bba9',
+              400: '#7b9980',
+              500: '#587a5e',
+              600: '#426048',
+              700: '#354d3a',
+              800: '#2c3f30',
+              900: '#243428',
+            },
+            slatewarm: {
+              50: '#f8f9f8',
+              100: '#f0f2f0',
+              200: '#e2e5e2',
+              300: '#cdd2cd',
+              700: '#3f4641',
+              800: '#2d332f',
+              900: '#1d221f',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f6f7f5;
+      color: #1d221f;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd8cf;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a6bba9;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 bg-sage-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+    </svg>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <!-- Note Modal -->
+  <div id="note-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slatewarm-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slatewarm-200 flex items-center justify-between bg-sage-50">
+        <div>
+          <p id="modal-subtitle" class="text-xs font-semibold text-sage-700 uppercase tracking-wide"></p>
+          <h3 id="modal-title" class="text-base font-bold text-slatewarm-900"></h3>
+        </div>
+        <button onclick="closeNoteModal()" class="p-2 rounded-lg text-slatewarm-700 hover:bg-sage-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="modal-desc" class="text-sm text-slatewarm-700 leading-relaxed bg-slatewarm-50 p-3 rounded-xl border border-slatewarm-200"></div>
+        <div id="modal-dep" class="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-start gap-2">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span id="modal-dep-text"></span>
+        </div>
+        <div>
+          <label for="modal-note-input" class="block text-xs font-semibold text-slatewarm-700 uppercase tracking-wide mb-1.5">Personal Notes / Site Check</label>
+          <textarea id="modal-note-input" rows="4" placeholder="Add hardware sizes, paint colours, supplier quotes, or weather notes..." class="w-full rounded-xl border border-slatewarm-300 p-3 text-sm text-slatewarm-900 focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-sage-500"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slatewarm-50 border-t border-slatewarm-200 flex items-center justify-end gap-2">
+        <button onclick="closeNoteModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slatewarm-700 hover:bg-slatewarm-200 transition">Cancel</button>
+        <button onclick="saveNote()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sage-700 text-white hover:bg-sage-800 transition shadow-sm">Save Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal (No browser confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slatewarm-200 w-full max-w-md p-6">
+      <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slatewarm-900 mb-1">Reset All Progress?</h3>
+      <p class="text-sm text-slatewarm-700 mb-5">This will clear all saved statuses, actual spend entries, and personal notes, restoring the original 2027 plan.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slatewarm-700 hover:bg-slatewarm-100 transition">Cancel</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">Reset Demo Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-sage-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sage-700 border border-sage-500/50 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-sage-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">2027 Renovation &amp; DIY Tracker</h1>
+          <p class="text-xs sm:text-sm text-sage-200">Engadine, NSW &bull; Tim's Project, Schedule &amp; Budget Hub</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <button onclick="exportCSV()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sage-800 hover:bg-sage-700 text-sage-100 border border-sage-600/50 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Export CSV
+        </button>
+        <button onclick="openResetModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sage-800 hover:bg-rose-900/60 text-sage-200 hover:text-white border border-sage-600/50 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top KPI Summary Bar -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Overall Progress -->
+      <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slatewarm-700">DIY Progress</span>
+          <span id="kpi-chunks-count" class="text-xs font-semibold text-sage-700 bg-sage-100 px-2 py-0.5 rounded-full">0 / 24</span>
+        </div>
+        <div class="flex items-baseline gap-2 mb-2">
+          <span id="kpi-percent" class="text-2xl font-bold text-slatewarm-900">0%</span>
+          <span class="text-xs text-slatewarm-700">half-day chunks done</span>
+        </div>
+        <div class="w-full h-2.5 bg-slatewarm-100 rounded-full overflow-hidden">
+          <div id="kpi-progress-bar" class="h-full bg-sage-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Estimated DIY/Prep Cost -->
+      <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wide text-slatewarm-700">Est. 2027 Active Budget</span>
+        <div class="mt-1">
+          <span id="kpi-est-cost" class="text-2xl font-bold text-slatewarm-900">$11,410</span>
+          <p class="text-xs text-slatewarm-700 mt-1">DIY ($3,910) + Melbourne Sale ($7,500)</p>
+        </div>
+      </div>
+
+      <!-- Actual Spend -->
+      <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slatewarm-700">Actual Spend</span>
+          <span id="kpi-variance-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slatewarm-100 text-slatewarm-700">On Budget</span>
+        </div>
+        <div class="mt-1">
+          <span id="kpi-actual-cost" class="text-2xl font-bold text-slatewarm-900">$0</span>
+          <p id="kpi-remaining-text" class="text-xs text-slatewarm-700 mt-1">$11,410 remaining of active plan</p>
+        </div>
+      </div>
+
+      <!-- Next Up / Active Month -->
+      <div class="bg-sage-50 rounded-2xl border border-sage-200 p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wide text-sage-800">Next Up</span>
+          <span id="kpi-next-month" class="text-xs font-semibold text-sage-700 bg-white px-2 py-0.5 rounded-full border border-sage-200">Jan 2027</span>
+        </div>
+        <div class="mt-2">
+          <p id="kpi-next-title" class="text-sm font-bold text-sage-900 leading-snug line-clamp-2">Prep &amp; Structural Patch</p>
+          <p id="kpi-next-project" class="text-xs text-sage-700 mt-0.5 truncate">Backyard Retaining Wall Render</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- View Switcher Tabs -->
+    <div class="bg-white rounded-2xl border border-slatewarm-200 p-1.5 shadow-sm inline-flex flex-wrap gap-1 w-full sm:w-auto">
+      <button id="tab-btn-schedule" onclick="switchTab('schedule')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-sage-700 text-white shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        Half-Day Schedule <span class="text-xs opacity-80">(24)</span>
+      </button>
+      <button id="tab-btn-budget" onclick="switchTab('budget')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slatewarm-700 hover:bg-sage-50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        Monthly Overview &amp; Budget
+      </button>
+      <button id="tab-btn-timeline" onclick="switchTab('timeline')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slatewarm-700 hover:bg-sage-50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        Seasonal Timeline
+      </button>
+    </div>
+
+    <!-- TAB 1: HALF-DAY SCHEDULE -->
+    <section id="view-schedule" class="space-y-5">
+      <!-- Filter Bar -->
+      <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col lg:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slatewarm-700 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input id="filter-search" type="text" placeholder="Search tasks, materials (e.g. Sikaflex, PVC, Banksia)..." oninput="renderSchedule()" class="w-full pl-10 pr-4 py-2 rounded-xl border border-slatewarm-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:w-auto">
+          <select id="filter-month" onchange="renderSchedule()" class="px-3 py-2 rounded-xl border border-slatewarm-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+            <option value="All">All Months</option>
+          </select>
+          <select id="filter-category" onchange="renderSchedule()" class="px-3 py-2 rounded-xl border border-slatewarm-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+            <option value="All">All Categories</option>
+            <option value="Backyard Reno">Backyard Reno</option>
+            <option value="Front Yard Reno">Front Yard Reno</option>
+            <option value="House Maintenance">House Maintenance</option>
+          </select>
+          <select id="filter-status" onchange="renderSchedule()" class="px-3 py-2 rounded-xl border border-slatewarm-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+            <option value="All">All Statuses</option>
+            <option value="Not Started">Not Started</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Chunks Container -->
+      <div id="schedule-container" class="space-y-6"></div>
+    </section>
+
+    <!-- TAB 2: MONTHLY OVERVIEW & BUDGET -->
+    <section id="view-budget" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slatewarm-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slatewarm-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-sage-50/60">
+          <div>
+            <h2 class="text-base font-bold text-slatewarm-900">2027 Master Milestones &amp; Budget</h2>
+            <p class="text-xs text-slatewarm-700">Edit actual spend inline — totals and variance update automatically. Post-2028 deferred items are excluded from active 2027 KPIs.</p>
+          </div>
+          <span class="text-xs font-semibold text-sage-800 bg-sage-100 px-2.5 py-1 rounded-full self-start sm:self-auto">
+            All Items Total: $20,410 (incl. $9,000 Deferred)
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[820px]">
+            <thead>
+              <tr class="border-b border-slatewarm-200 bg-slatewarm-50 text-[11px] font-semibold uppercase tracking-wider text-slatewarm-700">
+                <th class="py-3 px-4">Month</th>
+                <th class="py-3 px-4">Category</th>
+                <th class="py-3 px-4">Milestone</th>
+                <th class="py-3 px-4 text-right">Est. Cost</th>
+                <th class="py-3 px-4 text-right w-36">Actual Spend</th>
+                <th class="py-3 px-4 text-right">Variance</th>
+                <th class="py-3 px-4">Target Date</th>
+                <th class="py-3 px-4">Status</th>
+              </tr>
+            </thead>
+            <tbody id="budget-table-body" class="divide-y divide-slatewarm-100 text-sm"></tbody>
+            <tfoot class="bg-sage-50 border-t-2 border-sage-200 font-bold text-sm text-slatewarm-900">
+              <tr>
+                <td colspan="3" class="py-3.5 px-4">Total Active 2027 Plan</td>
+                <td id="foot-est-active" class="py-3.5 px-4 text-right">$11,410</td>
+                <td id="foot-actual-active" class="py-3.5 px-4 text-right">$0</td>
+                <td id="foot-var-active" class="py-3.5 px-4 text-right">$0</td>
+                <td colspan="2" class="py-3.5 px-4 text-xs font-medium text-slatewarm-700">Excludes Post-2028 Deferred ($9,000)</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SEASONAL TIMELINE & DEPENDENCIES -->
+    <section id="view-timeline" class="hidden space-y-5">
+      <!-- Critical Rules Banner -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+          <p class="text-xs font-bold text-amber-900 uppercase tracking-wide mb-1">Summer Rule (Jan–Feb)</p>
+          <p class="text-xs text-amber-800 leading-relaxed">Hardscape &amp; prep only. No planting in peak Jan/Feb Sydney heat — Star Jasmine potting is delayed to March.</p>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+          <p class="text-xs font-bold text-emerald-900 uppercase tracking-wide mb-1">Autumn Rule (May)</p>
+          <p class="text-xs text-emerald-800 leading-relaxed">Batched May planting (coastal natives, retaining wall trailers &amp; Coastal Banksia) gives roots 4–5 cool months to establish.</p>
+        </div>
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4">
+          <p class="text-xs font-bold text-sky-900 uppercase tracking-wide mb-1">Spring Lawn Rule (Sep–Oct)</p>
+          <p class="text-xs text-sky-800 leading-relaxed">Install irrigation in Sep, then topdress warm-season buffalo with 80/20 underlay in Oct once soil temps rise.</p>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
+          <p class="text-xs font-bold text-rose-900 uppercase tracking-wide mb-1">Utility Safety Rule</p>
+          <p class="text-xs text-rose-800 leading-relaxed">No pop-ups or blind mattock digging on the nature strip due to the <strong>A100 asbestos-cement telecom conduit</strong>.</p>
+        </div>
+      </div>
+
+      <!-- 12-Month Timeline Grid -->
+      <div id="timeline-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slatewarm-200 bg-white mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slatewarm-700">
+      <span>2027 Renovation &amp; DIY Tracker &bull; Engadine NSW</span>
+      <span>Changes auto-save locally to your browser (localStorage)</span>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'engadine_2027_reno_tracker_v1';
+
+    const DEFAULT_CHUNKS = [
+      // Jan 2027
+      { id: 'c01', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 1 of 4', title: 'Prep & Structural Patch', desc: 'Scoop gravel from PVC junction, clear loose block tops, mist damp, shutter & pack broken corners/hollow cores with bagged structural mortar', dep: 'Must cure AT LEAST 24 hrs before fixing corner beads or rendering', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c02', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 2 of 4', title: 'Beads, Membrane & Masking', desc: 'Mask merbau treads/risers (no stringer); fix stepped PVC J-beads (3-5mm off timber) & top PVC corner bead; trim black dimple membrane below block tops; core 25mm PVC-sleeved weep holes', dep: 'Wait at least 24 hrs after Chunk 1 mortar patch', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c03', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 3 of 4', title: 'Primer & Base/Texture Render', desc: 'Prime bare block, trowel base coat & texture render above turf line using 1.8m straight edge/darby (work in shade / out of harsh sun)', dep: 'Keep render damp/shaded; wait 24-48 hrs to cure before painting/sealing', effort: '0.5-1 day', status: 'Not Started', note: '' },
+      { id: 'c04', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 4 of 4', title: 'Tape Peel, Seal & Paint', desc: 'Peel masking tape, run Sikaflex-11FC into 3-5mm stair gap, roll matching masonry paint on visible raw block under stairs', dep: 'Peel tape while slightly green OR score edge; wait 24-48 hrs after Chunk 3 before Sikaflex', effort: '0.5 day', status: 'Not Started', note: '' },
+      // Feb 2027
+      { id: 'c05', month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Front Garage Wall Trellis', chunkLabel: 'Chunk 1 of 1', title: 'Substrate Check & Trellis Install', desc: 'Confirm garage wall substrate & anchors (avoid door/light conduits); mark layout (bottom wire ~500mm up); install 50-75mm standoffs & tension 2 x 10m 316 wire trellis kits', dep: 'Independent (can run any dry morning)', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c06', month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 1 of 2', title: 'Demo & Base Prep', desc: 'Lift loose white pebbles, pull weeds/roots, level thin coarse sand base below door tracks/weep holes', dep: 'Independent (keep sand base dry/level before fabric)', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c07', month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 2 of 2', title: 'Mat, Edging & Basalt Pebbles', desc: 'Pin heavy geotextile & charcoal edging, pour 20-30mm dark basalt pebbles, rake & hose off dust', dep: "Complete right after Chunk 1 so wind/rain doesn't disturb sand base", effort: '0.5 day', status: 'Not Started', note: '' },
+      // Mar 2027
+      { id: 'c08', month: 'Mar 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Star Jasmine Potting (Delayed from Feb)', chunkLabel: 'Chunk 1 of 1', title: 'Pot & Tie In', desc: 'Place 4-5 black 300-400mm nursery pots on pot feet/risers, fill with premium potting mix + slow-release fertiliser, plant Star Jasmine & tie leaders to trellis', dep: 'Wait until early autumn (Mar) cooler temps; hand-water until Sep 2027 drip', effort: '0.5 day', status: 'Not Started', note: '' },
+      // Apr 2027
+      { id: 'c09', month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 1 of 3', title: 'Service Check & Trenching', desc: 'Probe for pipes/services on lawn-facing edge of 1m L-shaped wall; dig trench & brush/clean masonry face', dep: 'Masonry must be dry & clean before priming/membrane', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c10', month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 2 of 3', title: 'Prime & Bitumen Membrane', desc: 'Apply primer, then bitumen membrane/coreflute drainage sheet', dep: 'Wait for primer tack-dry (~1-2 hrs) per tin; cure membrane 24 hrs before backfill', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c11', month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 3 of 3', title: 'Gravel Backfill & Steel Edging', desc: 'Wrap/backfill trench with gravel + geotextile; peg corten/steel edging for 600-800mm upper bed & file/cap sharp tops', dep: 'Wait at least 24 hrs after Chunk 2 membrane cure', effort: '0.5 day', status: 'Not Started', note: '' },
+      // May 2027
+      { id: 'c12', month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 1 of 3', title: 'Tree Pocket Excavation', desc: 'Excavate 1.5-2.0m x 500-600mm clean basin (or mound if bedrock) clear of rubble/concrete washout; backfill low-phosphorus native sandy loam', dep: 'Can dig 1-7 days prior; must finish before Chunk 2 planting', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c13', month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 2 of 3', title: 'Plant Coastal Natives, Trailers & Banksia', desc: 'Prep upper bed with native sandy loam; plant Casuarina/Myoporum, Westringia, Lomandra, Kangaroo Paws + backyard retaining wall trailing plants + Coastal Banksia', dep: 'Water in immediately with diluted seaweed tonic; mulch same day', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c14', month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 3 of 3', title: 'Mulch & Water-In', desc: 'Spread 50-75mm organic bark mulch keeping 50mm collar clear of stems & rendered wall base', dep: 'Complete within 24 hrs of Chunk 2 to lock in soil moisture', effort: '0.5 day', status: 'Not Started', note: '' },
+      // Jun 2027
+      { id: 'c15', month: 'Jun 2027', season: 'Winter', category: 'House Maintenance', project: 'Winter Envelope & Gutter Check', chunkLabel: 'Chunk 1 of 1', title: 'Gutters, Doors & Thermal Check', desc: 'Clear gutters & flush downpipes/stormwater; check deck bifold door/window seals & downstairs stairwell void insulation', dep: 'Complete before peak winter rain/cold', effort: '0.5 day', status: 'Not Started', note: '' },
+      // Aug 2027
+      { id: 'c16', month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 1 of 3', title: 'Prep & Wash', desc: 'Clear deck, replace burnt/damaged boards, tighten screws, punch nails, scrub with Napisan wash & rinse', dep: 'MUST dry 24-48 hrs completely before sanding', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c17', month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 2 of 3', title: 'Mask & Sand', desc: 'Mask rendered retaining wall/doors; drum sand main field + orbital/edge sand borders & stairs; vacuum/blow dust', dep: "Wait 24-48 hrs after Chunk 1 wash; oil same/next dry day so raw timber doesn't grey", effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c18', month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 3 of 3', title: 'Oil Coats (2 Thin Coats)', desc: 'Apply Coat 1 penetrating oil, wait manufacturer dry time, apply Coat 2', dep: 'Complete Coat 1 within 24 hrs of sanding; follow tin recoat window for Coat 2', effort: '0.5 day', status: 'Not Started', note: '' },
+      // Sep 2027
+      { id: 'c19', month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 1 of 3', title: 'Flow Test & Driveway Sleeve', desc: 'Check BYDA/private services; 9L bucket test at front-left tap; trench 250-300mm across gravel driveway & install 40-50mm rigid PVC sleeve + 19-25mm poly main', dep: 'Must complete before laying lawn laterals', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c20', month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 2 of 3', title: 'Lawn Pop-Up Trenching & Pipe', desc: 'Slice buffalo sod & trench 50mm pop-ups across main upper lawn (300-400mm clear of L-shaped concrete path; leave nature strip off); lay poly pipe', dep: 'Flush open lines BEFORE screwing on nozzles', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c21', month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 3 of 3', title: 'Drip Zone, Timer & Test', desc: 'Run separate 6mm/13mm drip line to upper bed & Star Jasmine pots; mount multi-zone digital timer; flush, fit nozzles/emitters & adjust spray arcs', dep: 'Complete within 1 week of Chunk 2 so turf heals smoothly', effort: '0.5 day', status: 'Not Started', note: '' },
+      // Oct 2027
+      { id: 'c22', month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 1 of 2', title: 'Nature Strip Hand-Scrape', desc: 'Gently hand-scrape top 100-150mm max near A100 asbestos conduit (flat shovel/trowel only); lever loose slabs or prep shallow shelf for capping', dep: "Cap/topdress within 1-2 days so exposed dirt doesn't erode", effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c23', month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 2 of 2', title: 'Mow Short & 80/20 Topdress', desc: 'Mow buffalo lawn short; spread 20-30mm 80/20 underlay (and 50-100mm over any bedrock shelf); level with rake leaving leaf tips exposed', dep: 'Water lightly & often immediately for 1-2 wks (use new pop-up timer!)', effort: '0.5 day', status: 'Not Started', note: '' },
+      // Nov 2027
+      { id: 'c24', month: 'Nov 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Spring Garden Feed & Mulch Top-Up', chunkLabel: 'Chunk 1 of 1', title: 'Feed & Mulch Top-Up', desc: 'Feed Star Jasmine with slow-release fert & natives/Banksia strictly with low-phosphorus native fert; top up mulch (50mm clear of stems/rendered wall)', dep: 'Complete before peak summer heatwaves', effort: '0.5 day', status: 'Not Started', note: '' },
+    ];
+
+    const DEFAULT_MILESTONES = [
+      { id: 'm01', month: 'Jan 2027', category: 'Backyard Reno', title: 'Backyard Retaining Wall Render', est: 500, actual: 0, status: 'Not Started', targetDate: '2027-01-31', deferred: false },
+      { id: 'm02', month: 'Feb 2027', category: 'Front Yard Reno', title: 'Front Garage Wall Trellis (Install Only)', est: 260, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
+      { id: 'm03', month: 'Feb 2027', category: 'Front Yard Reno', title: 'Entry Path Pebble Border Refresh', est: 275, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
+      { id: 'm04', month: 'Feb 2027', category: 'Melbourne Sale', title: 'Agent Appraisals & Tax Check', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
+      { id: 'm05', month: 'Mar 2027', category: 'Melbourne Sale', title: 'Section 32, Styling & Photography', est: 3500, actual: 0, status: 'Not Started', targetDate: '2027-03-31', deferred: false },
+      { id: 'm06', month: 'Apr 2027', category: 'Front Yard Reno', title: 'Upper-Wall Waterproofing & Steel Edging', est: 450, actual: 0, status: 'Not Started', targetDate: '2027-04-30', deferred: false },
+      { id: 'm07', month: 'Apr 2027', category: 'Melbourne Sale', title: 'Launch Melbourne Apartment on Market', est: 4000, actual: 0, status: 'Not Started', targetDate: '2027-04-30', deferred: false },
+      { id: 'm08', month: 'May 2027', category: 'Front Yard Reno', title: 'Upper-Wall Coastal Native, Trailing & Banksia Planting', est: 425, actual: 0, status: 'Not Started', targetDate: '2027-05-31', deferred: false },
+      { id: 'm09', month: 'Jun 2027', category: 'Melbourne Sale', title: 'Melbourne Apartment Settlement', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-06-30', deferred: false },
+      { id: 'm10', month: 'Jun 2027', category: 'House Maintenance', title: 'Winter Envelope & Gutter Check', est: 175, actual: 0, status: 'Not Started', targetDate: '2027-06-30', deferred: false },
+      { id: 'm11', month: 'Jul 2027', category: 'Downstairs Reno', title: 'Request Downstairs Fit-Out Quotes', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-07-31', deferred: false },
+      { id: 'm12', month: 'Aug 2027', category: 'Backyard Reno', title: 'Backyard Undercover Deck Refinish (Optional)', est: 500, actual: 0, status: 'Not Started', targetDate: '2027-08-31', deferred: false },
+      { id: 'm13', month: 'Sep 2027', category: 'Front Yard Reno', title: 'Front Lawn Sprinklers & Drip Lines', est: 650, actual: 0, status: 'Not Started', targetDate: '2027-09-30', deferred: false },
+      { id: 'm14', month: 'Oct 2027', category: 'Front Yard Reno', title: 'Front Lawn 80/20 Topdress & Nature Strip', est: 550, actual: 0, status: 'Not Started', targetDate: '2027-10-31', deferred: false },
+      { id: 'm15', month: 'Nov 2027', category: 'Front Yard Reno', title: 'Spring Garden Feed & Mulch Top-Up', est: 125, actual: 0, status: 'Not Started', targetDate: '2027-11-30', deferred: false },
+      { id: 'm16', month: 'Nov 2027', category: 'Downstairs Reno', title: 'Clear Downstairs Utility Area', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-11-30', deferred: false },
+      { id: 'm17', month: 'Dec 2027', category: 'Downstairs Reno', title: 'Lock In Early 2028 Start Dates', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-12-31', deferred: false },
+      { id: 'm18', month: 'Post-2028', category: 'Front Yard Reno', title: 'L-Shaped Concrete Path Demo & Steppers', est: 2000, actual: 0, status: 'Deferred', targetDate: '—', deferred: true },
+      { id: 'm19', month: 'Post-2028', category: 'Front Yard Reno', title: 'Exposed Aggregate Driveway Resurface', est: 7000, actual: 0, status: 'Deferred', targetDate: '—', deferred: true },
+    ];
+
+    const MONTHS_ORDER = [
+      { month: 'Jan 2027', season: 'Summer', note: 'Hardscaping & rendering only — work in shade, keep render damp.' },
+      { month: 'Feb 2027', season: 'Summer', note: 'Install trellis hardware & path border. Hold off potting Jasmine.' },
+      { month: 'Mar 2027', season: 'Autumn', note: 'Early autumn cooling: safe to pot Star Jasmine in black pots.' },
+      { month: 'Apr 2027', season: 'Autumn', note: 'Trenching & waterproofing ideal before peak May planting.' },
+      { month: 'May 2027', season: 'Autumn', note: 'Peak planting batch: natives, trailing plants & Coastal Banksia.' },
+      { month: 'Jun 2027', season: 'Winter', note: 'Envelope check, gutters & Melbourne apartment settlement.' },
+      { month: 'Jul 2027', season: 'Winter', note: 'Admin month: request downstairs fit-out quotes.' },
+      { month: 'Aug 2027', season: 'Winter', note: 'Cool low-humidity window ideal for deck sanding & oiling.' },
+      { month: 'Sep 2027', season: 'Spring', note: 'Install PVC driveway sleeve & irrigation before spring heat.' },
+      { month: 'Oct 2027', season: 'Spring', note: 'Buffalo topdress (80/20) + shallow hand-scrape on nature strip.' },
+      { month: 'Nov 2027', season: 'Spring', note: 'Low-P native feed & mulch top-up before summer heatwaves.' },
+      { month: 'Dec 2027', season: 'Summer', note: 'Lock in early 2028 downstairs renovation start dates.' },
+    ];
+
+    let state = loadState();
+    let activeNoteChunkId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.chunks) && Array.isArray(parsed.milestones)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load localStorage state', e);
+      }
+      return {
+        chunks: JSON.parse(JSON.stringify(DEFAULT_CHUNKS)),
+        milestones: JSON.parse(JSON.stringify(DEFAULT_MILESTONES)),
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function formatCurrency(num) {
+      return '$' + Math.round(num).toLocaleString('en-AU');
+    }
+
+    function getSeasonBadgeClass(season) {
+      if (season === 'Summer') return 'bg-amber-100 text-amber-800 border-amber-200';
+      if (season === 'Autumn') return 'bg-orange-100 text-orange-800 border-orange-200';
+      if (season === 'Winter') return 'bg-sky-100 text-sky-800 border-sky-200';
+      if (season === 'Spring') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      return 'bg-slatewarm-100 text-slatewarm-700 border-slatewarm-200';
+    }
+
+    function getCategoryBadgeClass(cat) {
+      if (cat === 'Backyard Reno') return 'bg-sage-100 text-sage-800';
+      if (cat === 'Front Yard Reno') return 'bg-emerald-100 text-emerald-800';
+      if (cat === 'House Maintenance') return 'bg-slate-200 text-slate-800';
+      if (cat === 'Melbourne Sale') return 'bg-indigo-100 text-indigo-800';
+      if (cat === 'Downstairs Reno') return 'bg-purple-100 text-purple-800';
+      return 'bg-slatewarm-100 text-slatewarm-700';
+    }
+
+    function getStatusStyle(status) {
+      if (status === 'Completed') return 'bg-emerald-600 text-white border-emerald-600';
+      if (status === 'In Progress') return 'bg-amber-500 text-white border-amber-500';
+      if (status === 'Deferred') return 'bg-slatewarm-200 text-slatewarm-700 border-slatewarm-300';
+      return 'bg-white text-slatewarm-700 border-slatewarm-300 hover:bg-sage-50';
+    }
+
+    function updateKPIs() {
+      const totalChunks = state.chunks.length;
+      const doneChunks = state.chunks.filter(c => c.status === 'Completed').length;
+      const pct = totalChunks ? Math.round((doneChunks / totalChunks) * 100) : 0;
+
+      document.getElementById('kpi-chunks-count').textContent = `${doneChunks} / ${totalChunks}`;
+      document.getElementById('kpi-percent').textContent = `${pct}%`;
+      document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
+
+      const activeMilestones = state.milestones.filter(m => !m.deferred);
+      const estTotal = activeMilestones.reduce((s, m) => s + Number(m.est || 0), 0);
+      const actualTotal = activeMilestones.reduce((s, m) => s + Number(m.actual || 0), 0);
+      const remaining = estTotal - actualTotal;
+
+      document.getElementById('kpi-est-cost').textContent = formatCurrency(estTotal);
+      document.getElementById('kpi-actual-cost').textContent = formatCurrency(actualTotal);
+
+      const varBadge = document.getElementById('kpi-variance-badge');
+      const remText = document.getElementById('kpi-remaining-text');
+      if (actualTotal === 0) {
+        varBadge.textContent = 'On Budget';
+        varBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-sage-100 text-sage-800';
+        remText.textContent = `${formatCurrency(estTotal)} remaining of active plan`;
+      } else if (actualTotal <= estTotal) {
+        varBadge.textContent = 'Under Est.';
+        varBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        remText.textContent = `${formatCurrency(remaining)} remaining in active budget`;
+      } else {
+        varBadge.textContent = `+${formatCurrency(actualTotal - estTotal)} Over`;
+        varBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+        remText.textContent = `${formatCurrency(actualTotal - estTotal)} over active estimate`;
+      }
+
+      const nextChunk = state.chunks.find(c => c.status === 'In Progress') || state.chunks.find(c => c.status === 'Not Started');
+      if (nextChunk) {
+        document.getElementById('kpi-next-month').textContent = nextChunk.month;
+        document.getElementById('kpi-next-title').textContent = nextChunk.title;
+        document.getElementById('kpi-next-project').textContent = `${nextChunk.project} (${nextChunk.chunkLabel})`;
+      } else {
+        document.getElementById('kpi-next-month').textContent = 'All Done!';
+        document.getElementById('kpi-next-title').textContent = 'All 24 chunks completed';
+        document.getElementById('kpi-next-project').textContent = 'Engadine 2027 DIY complete';
+      }
+    }
+
+    function populateMonthFilter() {
+      const sel = document.getElementById('filter-month');
+      const months = [...new Set(state.chunks.map(c => c.month))];
+      months.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+    }
+
+    function cycleChunkStatus(id) {
+      const chunk = state.chunks.find(c => c.id === id);
+      if (!chunk) return;
+      const order = ['Not Started', 'In Progress', 'Completed'];
+      const next = order[(order.indexOf(chunk.status) + 1) % order.length];
+      chunk.status = next;
+      saveState();
+      updateKPIs();
+      renderSchedule();
+      renderTimeline();
+      showToast(`${chunk.title} → ${next}`);
+    }
+
+    function renderSchedule() {
+      const search = document.getElementById('filter-search').value.trim().toLowerCase();
+      const monthFilter = document.getElementById('filter-month').value;
+      const catFilter = document.getElementById('filter-category').value;
+      const statusFilter = document.getElementById('filter-status').value;
+
+      const filtered = state.chunks.filter(c => {
+        if (monthFilter !== 'All' && c.month !== monthFilter) return false;
+        if (catFilter !== 'All' && c.category !== catFilter) return false;
+        if (statusFilter !== 'All' && c.status !== statusFilter) return false;
+        if (search) {
+          const hay = `${c.title} ${c.desc} ${c.dep} ${c.project} ${c.month} ${c.note}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('schedule-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slatewarm-200 p-10 text-center text-slatewarm-700 text-sm">No half-day chunks match your current filters.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      filtered.forEach(c => {
+        if (!grouped[c.month]) grouped[c.month] = [];
+        grouped[c.month].push(c);
+      });
+
+      let html = '';
+      Object.keys(grouped).forEach(month => {
+        const items = grouped[month];
+        const allMonthItems = state.chunks.filter(c => c.month === month);
+        const doneInMonth = allMonthItems.filter(c => c.status === 'Completed').length;
+        const pct = Math.round((doneInMonth / allMonthItems.length) * 100);
+        const season = allMonthItems[0].season;
+
+        html += `
+          <div class="space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 border-b border-slatewarm-200">
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-base font-bold text-slatewarm-900">${month}</h3>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${getSeasonBadgeClass(season)}">${season}</span>
+              </div>
+              <div class="flex items-center gap-3 w-full sm:w-56">
+                <div class="flex-1 h-2 bg-slatewarm-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-sage-600 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+                <span class="text-xs font-semibold text-slatewarm-700 shrink-0">${doneInMonth}/${allMonthItems.length}</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${items.map(c => `
+                <article class="bg-white rounded-2xl border ${c.status === 'Completed' ? 'border-emerald-200 bg-emerald-50/20' : 'border-slatewarm-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+                  <div class="space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sage-900 text-white">${c.chunkLabel}</span>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${getCategoryBadgeClass(c.category)}">${c.category}</span>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slatewarm-100 text-slatewarm-700">${c.effort}</span>
+                      </div>
+                      <button onclick="cycleChunkStatus('${c.id}')" title="Click to cycle status" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${getStatusStyle(c.status)}">
+                        ${c.status}
+                      </button>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-sage-700">${c.project}</p>
+                      <h4 class="text-sm font-bold text-slatewarm-900 ${c.status === 'Completed' ? 'line-through opacity-70' : ''}">${c.title}</h4>
+                    </div>
+                    <p class="text-xs text-slatewarm-700 leading-relaxed">${c.desc}</p>
+                    <div class="text-[11px] font-medium text-amber-900 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2 flex items-start gap-2">
+                      <svg class="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                      </svg>
+                      <span>${c.dep}</span>
+                    </div>
+                  </div>
+                  <div class="pt-2 border-t border-slatewarm-100 flex items-center justify-between gap-2">
+                    <button onclick="openNoteModal('${c.id}')" class="text-xs font-medium text-sage-700 hover:text-sage-900 flex items-center gap-1.5 transition">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                      </svg>
+                      ${c.note ? 'Edit Note' : 'Add Note'}
+                    </button>
+                    ${c.note ? `<span class="text-[11px] text-slatewarm-700 bg-slatewarm-100 px-2 py-0.5 rounded-full truncate max-w-[180px]" title="${c.note.replace(/"/g, '&quot;')}">${c.note}</span>` : ''}
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function openNoteModal(id) {
+      const chunk = state.chunks.find(c => c.id === id);
+      if (!chunk) return;
+      activeNoteChunkId = id;
+      document.getElementById('modal-subtitle').textContent = `${chunk.month} • ${chunk.chunkLabel} • ${chunk.project}`;
+      document.getElementById('modal-title').textContent = chunk.title;
+      document.getElementById('modal-desc').textContent = chunk.desc;
+      document.getElementById('modal-dep-text').textContent = chunk.dep;
+      document.getElementById('modal-note-input').value = chunk.note || '';
+      document.getElementById('note-modal').classList.remove('hidden');
+    }
+
+    function closeNoteModal() {
+      document.getElementById('note-modal').classList.add('hidden');
+      activeNoteChunkId = null;
+    }
+
+    function saveNote() {
+      if (!activeNoteChunkId) return;
+      const chunk = state.chunks.find(c => c.id === activeNoteChunkId);
+      if (chunk) {
+        chunk.note = document.getElementById('modal-note-input').value.trim();
+        saveState();
+        renderSchedule();
+        showToast('Note saved');
+      }
+      closeNoteModal();
+    }
+
+    function updateActualSpend(id, val) {
+      const m = state.milestones.find(x => x.id === id);
+      if (!m) return;
+      const num = parseFloat(val);
+      m.actual = isNaN(num) || num < 0 ? 0 : num;
+      saveState();
+      updateKPIs();
+      renderBudgetTable();
+    }
+
+    function updateMilestoneStatus(id, val) {
+      const m = state.milestones.find(x => x.id === id);
+      if (!m) return;
+      m.status = val;
+      saveState();
+      renderBudgetTable();
+      showToast(`${m.title} → ${val}`);
+    }
+
+    function renderBudgetTable() {
+      const tbody = document.getElementById('budget-table-body');
+      let estActive = 0;
+      let actualActive = 0;
+
+      tbody.innerHTML = state.milestones.map(m => {
+        if (!m.deferred) {
+          estActive += Number(m.est || 0);
+          actualActive += Number(m.actual || 0);
+        }
+        const variance = Number(m.actual || 0) - Number(m.est || 0);
+        let varHtml = '<span class="text-slatewarm-700">—</span>';
+        if (m.actual > 0) {
+          if (variance > 0) varHtml = `<span class="text-rose-600 font-semibold">+${formatCurrency(variance)}</span>`;
+          else if (variance < 0) varHtml = `<span class="text-emerald-600 font-semibold">${formatCurrency(variance)}</span>`;
+          else varHtml = `<span class="text-sage-700 font-semibold">$0</span>`;
+        }
+
+        return `
+          <tr class="${m.deferred ? 'bg-slatewarm-50/70 opacity-75' : 'hover:bg-sage-50/40'} transition">
+            <td class="py-3 px-4 font-semibold whitespace-nowrap">${m.month}</td>
+            <td class="py-3 px-4 whitespace-nowrap"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${getCategoryBadgeClass(m.category)}">${m.category}</span></td>
+            <td class="py-3 px-4 font-medium text-slatewarm-900">${m.title}</td>
+            <td class="py-3 px-4 text-right font-medium">${formatCurrency(m.est)}</td>
+            <td class="py-3 px-4 text-right">
+              <div class="relative inline-flex items-center">
+                <span class="absolute left-2.5 text-slatewarm-700 text-xs">$</span>
+                <input type="number" min="0" step="1" value="${m.actual}" onchange="updateActualSpend('${m.id}', this.value)" ${m.deferred ? 'disabled' : ''} class="w-28 pl-6 pr-2 py-1 text-right text-sm rounded-lg border border-slatewarm-300 focus:outline-none focus:ring-2 focus:ring-sage-500 disabled:bg-slatewarm-100" />
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">${varHtml}</td>
+            <td class="py-3 px-4 text-xs text-slatewarm-700 whitespace-nowrap">${m.targetDate}</td>
+            <td class="py-3 px-4">
+              ${m.deferred
+                ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slatewarm-200 text-slatewarm-700">Deferred</span>`
+                : `<select onchange="updateMilestoneStatus('${m.id}', this.value)" class="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-sage-500 ${getStatusStyle(m.status)}">
+                    <option value="Not Started" ${m.status === 'Not Started' ? 'selected' : ''}>Not Started</option>
+                    <option value="In Progress" ${m.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                    <option value="Completed" ${m.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                  </select>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('foot-est-active').textContent = formatCurrency(estActive);
+      document.getElementById('foot-actual-active').textContent = formatCurrency(actualActive);
+      const totalVar = actualActive - estActive;
+      const footVar = document.getElementById('foot-var-active');
+      if (actualActive === 0) {
+        footVar.textContent = '$0';
+        footVar.className = 'py-3.5 px-4 text-right text-slatewarm-700';
+      } else if (totalVar > 0) {
+        footVar.textContent = `+${formatCurrency(totalVar)}`;
+        footVar.className = 'py-3.5 px-4 text-right text-rose-600';
+      } else {
+        footVar.textContent = formatCurrency(totalVar);
+        footVar.className = 'py-3.5 px-4 text-right text-emerald-600';
+      }
+    }
+
+    function renderTimeline() {
+      const container = document.getElementById('timeline-container');
+      container.innerHTML = MONTHS_ORDER.map(info => {
+        const chunks = state.chunks.filter(c => c.month === info.month);
+        const milestones = state.milestones.filter(m => m.month === info.month);
+        const done = chunks.filter(c => c.status === 'Completed').length;
+        const pct = chunks.length ? Math.round((done / chunks.length) * 100) : 0;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slatewarm-900">${info.month}</h3>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getSeasonBadgeClass(info.season)}">${info.season}</span>
+              </div>
+              <p class="text-xs text-slatewarm-700 leading-relaxed bg-slatewarm-50 p-2.5 rounded-xl border border-slatewarm-100">${info.note}</p>
+              <div class="space-y-1.5">
+                ${milestones.map(m => `
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="truncate text-slatewarm-900 font-medium">${m.title}</span>
+                    <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded ${getCategoryBadgeClass(m.category)}">${m.est > 0 ? formatCurrency(m.est) : 'Admin'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ${chunks.length ? `
+              <div class="pt-2 border-t border-slatewarm-100">
+                <div class="flex items-center justify-between text-[11px] font-semibold text-slatewarm-700 mb-1">
+                  <span>DIY Chunks</span>
+                  <span>${done}/${chunks.length} (${pct}%)</span>
+                </div>
+                <div class="w-full h-1.5 bg-slatewarm-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-sage-600 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+              </div>
+            ` : `
+              <div class="pt-2 border-t border-slatewarm-100 text-[11px] font-medium text-slatewarm-700">No DIY chunks scheduled</div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tab) {
+      ['schedule', 'budget', 'timeline'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          btn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-sage-700 text-white shadow-sm';
+        } else {
+          btn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slatewarm-700 hover:bg-sage-50';
+        }
+      });
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmReset() {
+      state = {
+        chunks: JSON.parse(JSON.stringify(DEFAULT_CHUNKS)),
+        milestones: JSON.parse(JSON.stringify(DEFAULT_MILESTONES)),
+      };
+      saveState();
+      updateKPIs();
+      renderSchedule();
+      renderBudgetTable();
+      renderTimeline();
+      closeResetModal();
+      showToast('Tracker reset to default data');
+    }
+
+    function exportCSV() {
+      const headers = ['Month', 'Season', 'Category', 'Project', 'Chunk', 'Title', 'Description', 'Time Dependency', 'Effort', 'Status', 'Notes'];
+      const rows = state.chunks.map(c => [
+        c.month, c.season, c.category, c.project, c.chunkLabel, c.title, c.desc, c.dep, c.effort, c.status, c.note || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '2027_Engadine_Reno_HalfDay_Schedule.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported');
+    }
+
+    // Initialize
+    populateMonthFilter();
+    updateKPIs();
+    renderSchedule();
+    renderBudgetTable();
+    renderTimeline();
+  </script>
+</body>
+</html>
