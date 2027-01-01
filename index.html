@@ -119,8 +119,13 @@
           <ol id="wt-steps-list" class="space-y-3 text-sm text-slatewarm-800"></ol>
         </div>
 
+        <div id="wt-videos-wrap" class="hidden">
+          <h4 class="text-xs font-bold uppercase tracking-wide text-slatewarm-700 mb-2">Video Guides</h4>
+          <div id="wt-videos-list" class="space-y-2"></div>
+        </div>
+
         <div id="wt-empty" class="hidden text-sm text-slatewarm-700 bg-slatewarm-50 border border-slatewarm-200 rounded-xl p-4">
-          No detailed walkthrough found for this chunk yet. Tap <strong>Sync</strong> after connecting your Google Sheet URL in Settings to pull the latest <code>Tools &amp; Materials</code>, <code>Safety / Pro-Tip</code>, and <code>Walkthrough Steps</code> columns.
+          No detailed walkthrough found for this chunk yet. Tap <strong>Sync</strong> after connecting your Google Sheet URL in Settings to pull the latest <code>Tools &amp; Materials</code>, <code>Safety / Pro-Tip</code>, <code>Walkthrough Steps</code>, and <code>Video Guides</code> columns.
         </div>
       </div>
       <div class="px-5 py-3.5 bg-slatewarm-50 border-t border-slatewarm-200 flex items-center justify-end gap-2">
@@ -178,7 +183,7 @@
       </div>
       <div class="p-5 space-y-3">
         <p class="text-xs text-slatewarm-700 leading-relaxed">
-          Paste your deployed Google Apps Script Web App URL (ending in <code class="bg-slatewarm-100 px-1 py-0.5 rounded">/exec</code>). When connected, status changes, actual spend, and walkthrough columns sync two-way with your Sheet.
+          Paste your deployed Google Apps Script Web App URL (ending in <code class="bg-slatewarm-100 px-1 py-0.5 rounded">/exec</code>). When connected, status changes, actual spend, walkthroughs, video guides, and materials sync two-way with your Sheet.
         </p>
         <div>
           <label for="script-url-input" class="block text-xs font-semibold text-slatewarm-700 uppercase tracking-wide mb-1">Apps Script /exec URL</label>
@@ -328,6 +333,12 @@
         </svg>
         Seasonal Timeline
       </button>
+      <button id="tab-btn-materials" onclick="switchTab('materials')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slatewarm-700 hover:bg-sage-50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+        </svg>
+        Materials <span id="tab-count-materials" class="text-xs opacity-80">(0)</span>
+      </button>
     </div>
 
     <!-- TAB 1: HALF-DAY SCHEDULE -->
@@ -426,6 +437,22 @@
       <div id="timeline-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
+    <!-- TAB 4: MATERIALS & SOURCING -->
+    <section id="view-materials" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+        <input id="mat-search" type="text" placeholder="Search Bunnings item, tool, or stage..." oninput="renderMaterials()" class="flex-1 px-3 py-2 rounded-xl border border-slatewarm-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+        <select id="mat-status-filter" onchange="renderMaterials()" class="px-3 py-2 rounded-xl border border-slatewarm-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+          <option value="All">All Statuses</option>
+          <option value="Need to Buy">Need to Buy</option>
+          <option value="Own">Own</option>
+          <option value="Borrow">Borrow</option>
+          <option value="Reused from Earlier Stage">Reused from Earlier Stage</option>
+          <option value="Purchased">Purchased</option>
+        </select>
+      </div>
+      <div id="materials-container" class="space-y-2.5"></div>
+    </section>
+
   </main>
 
   <footer class="border-t border-slatewarm-200 bg-white mt-8">
@@ -444,30 +471,30 @@
     const DEFAULT_SCRIPT_URL = '';
 
     const DEFAULT_CHUNKS = [
-      { id: 'c01', _row: 9,  month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 1 of 4', title: 'Prep & Structural Patch', desc: 'Scoop gravel from PVC junction, clear loose block tops, mist damp, shutter & pack broken corners/hollow cores with bagged structural mortar', dep: 'Must cure AT LEAST 24 hrs before fixing corner beads or rendering', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c02', _row: 10, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 2 of 4', title: 'Beads, Membrane & Masking', desc: 'Mask merbau treads/risers (no stringer); fix stepped PVC J-beads (3-5mm off timber) & top PVC corner bead; trim black dimple membrane below block tops; core 25mm PVC-sleeved weep holes', dep: 'Wait at least 24 hrs after Chunk 1 mortar patch', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c03', _row: 11, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 3 of 4', title: 'Primer & Base/Texture Render', desc: 'Prime bare block, trowel base coat & texture render above turf line using 1.8m straight edge/darby (work in shade / out of harsh sun)', dep: 'Keep render damp/shaded; wait 24-48 hrs to cure before painting/sealing', effort: '0.5-1 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c04', _row: 12, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 4 of 4', title: 'Tape Peel, Seal & Paint', desc: 'Peel masking tape, run Sikaflex-11FC into 3-5mm stair gap, roll matching masonry paint on visible raw block under stairs', dep: 'Peel tape while slightly green OR score edge; wait 24-48 hrs after Chunk 3 before Sikaflex', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c05', _row: 13, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Front Garage Wall Trellis', chunkLabel: 'Chunk 1 of 1', title: 'Substrate Check & Trellis Install', desc: 'Confirm garage wall substrate & anchors (avoid door/light conduits); mark layout (bottom wire ~500mm up); install 50-75mm standoffs & tension 2 x 10m 316 wire trellis kits', dep: 'Independent (can run any dry morning)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c06', _row: 14, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 1 of 2', title: 'Demo & Base Prep', desc: 'Lift loose white pebbles, pull weeds/roots, level thin coarse sand base below door tracks/weep holes', dep: 'Independent (keep sand base dry/level before fabric)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c07', _row: 15, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 2 of 2', title: 'Mat, Edging & Basalt Pebbles', desc: 'Pin heavy geotextile & charcoal edging, pour 20-30mm dark basalt pebbles, rake & hose off dust', dep: "Complete right after Chunk 1 so wind/rain doesn't disturb sand base", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c08', _row: 16, month: 'Mar 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Star Jasmine Potting (Delayed from Feb)', chunkLabel: 'Chunk 1 of 1', title: 'Pot & Tie In', desc: 'Place 4-5 black 300-400mm nursery pots on pot feet/risers, fill with premium potting mix + slow-release fertiliser, plant Star Jasmine & tie leaders to trellis', dep: 'Wait until early autumn (Mar) cooler temps; hand-water until Sep 2027 drip', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c09', _row: 17, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 1 of 3', title: 'Service Check & Trenching', desc: 'Probe for pipes/services on lawn-facing edge of 1m L-shaped wall; dig trench & brush/clean masonry face', dep: 'Masonry must be dry & clean before priming/membrane', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c10', _row: 18, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 2 of 3', title: 'Prime & Bitumen Membrane', desc: 'Apply primer, then bitumen membrane/coreflute drainage sheet', dep: 'Wait for primer tack-dry (~1-2 hrs) per tin; cure membrane 24 hrs before backfill', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c11', _row: 19, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 3 of 3', title: 'Gravel Backfill & Steel Edging', desc: 'Wrap/backfill trench with gravel + geotextile; peg corten/steel edging for 600-800mm upper bed & file/cap sharp tops', dep: 'Wait at least 24 hrs after Chunk 2 membrane cure', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c12', _row: 20, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 1 of 3', title: 'Tree Pocket Excavation', desc: 'Excavate 1.5-2.0m x 500-600mm clean basin (or mound if bedrock) clear of rubble/concrete washout; backfill low-phosphorus native sandy loam', dep: 'Can dig 1-7 days prior; must finish before Chunk 2 planting', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c13', _row: 21, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 2 of 3', title: 'Plant Coastal Natives, Trailers & Banksia', desc: 'Prep upper bed with native sandy loam; plant Casuarina/Myoporum, Westringia, Lomandra, Kangaroo Paws + backyard retaining wall trailing plants + Coastal Banksia', dep: 'Water in immediately with diluted seaweed tonic; mulch same day', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c14', _row: 22, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 3 of 3', title: 'Mulch & Water-In', desc: 'Spread 50-75mm organic bark mulch keeping 50mm collar clear of stems & rendered wall base', dep: 'Complete within 24 hrs of Chunk 2 to lock in soil moisture', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c15', _row: 23, month: 'Jun 2027', season: 'Winter', category: 'House Maintenance', project: 'Winter Envelope & Gutter Check', chunkLabel: 'Chunk 1 of 1', title: 'Gutters, Doors & Thermal Check', desc: 'Clear gutters & flush downpipes/stormwater; check deck bifold door/window seals & downstairs stairwell void insulation', dep: 'Complete before peak winter rain/cold', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c16', _row: 24, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 1 of 3', title: 'Prep & Wash', desc: 'Clear deck, replace burnt/damaged boards, tighten screws, punch nails, scrub with Napisan wash & rinse', dep: 'MUST dry 24-48 hrs completely before sanding', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c17', _row: 25, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 2 of 3', title: 'Mask & Sand', desc: 'Mask rendered retaining wall/doors; drum sand main field + orbital/edge sand borders & stairs; vacuum/blow dust', dep: "Wait 24-48 hrs after Chunk 1 wash; oil same/next dry day so raw timber doesn't grey", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c18', _row: 26, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 3 of 3', title: 'Oil Coats (2 Thin Coats)', desc: 'Apply Coat 1 penetrating oil, wait manufacturer dry time, apply Coat 2', dep: 'Complete Coat 1 within 24 hrs of sanding; follow tin recoat window for Coat 2', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c19', _row: 27, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 1 of 3', title: 'Flow Test & Driveway Sleeve', desc: 'Check BYDA/private services; 9L bucket test at front-left tap; trench 250-300mm across gravel driveway & install 40-50mm rigid PVC sleeve + 19-25mm poly main', dep: 'Must complete before laying lawn laterals', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c20', _row: 28, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 2 of 3', title: 'Lawn Pop-Up Trenching & Pipe', desc: 'Slice buffalo sod & trench 50mm pop-ups across main upper lawn (300-400mm clear of L-shaped concrete path; leave nature strip off); lay poly pipe', dep: 'Flush open lines BEFORE screwing on nozzles', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c21', _row: 29, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 3 of 3', title: 'Drip Zone, Timer & Test', desc: 'Run separate 6mm/13mm drip line to upper bed & Star Jasmine pots; mount multi-zone digital timer; flush, fit nozzles/emitters & adjust spray arcs', dep: 'Complete within 1 week of Chunk 2 so turf heals smoothly', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c22', _row: 30, month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 1 of 2', title: 'Nature Strip Hand-Scrape', desc: 'Gently hand-scrape top 100-150mm max near A100 asbestos conduit (flat shovel/trowel only); lever loose slabs or prep shallow shelf for capping', dep: "Cap/topdress within 1-2 days so exposed dirt doesn't erode", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c23', _row: 31, month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 2 of 2', title: 'Mow Short & 80/20 Topdress', desc: 'Mow buffalo lawn short; spread 20-30mm 80/20 underlay (and 50-100mm over any bedrock shelf); level with rake leaving leaf tips exposed', dep: 'Water lightly & often immediately for 1-2 wks (use new pop-up timer!)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
-      { id: 'c24', _row: 32, month: 'Nov 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Spring Garden Feed & Mulch Top-Up', chunkLabel: 'Chunk 1 of 1', title: 'Feed & Mulch Top-Up', desc: 'Feed Star Jasmine with slow-release fert & natives/Banksia strictly with low-phosphorus native fert; top up mulch (50mm clear of stems/rendered wall)', dep: 'Complete before peak summer heatwaves', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c01', _row: 9,  month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 1 of 4', title: 'Prep & Structural Patch', desc: 'Scoop gravel from PVC junction, clear loose block tops, mist damp, shutter & pack broken corners/hollow cores with bagged structural mortar', dep: 'Must cure AT LEAST 24 hrs before fixing corner beads or rendering', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c02', _row: 10, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 2 of 4', title: 'Beads, Membrane & Masking', desc: 'Mask merbau treads/risers (no stringer); fix stepped PVC J-beads (3-5mm off timber) & top PVC corner bead; trim black dimple membrane below block tops; core 25mm PVC-sleeved weep holes', dep: 'Wait at least 24 hrs after Chunk 1 mortar patch', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c03', _row: 11, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 3 of 4', title: 'Primer & Base/Texture Render', desc: 'Prime bare block, trowel base coat & texture render above turf line using 1.8m straight edge/darby (work in shade / out of harsh sun)', dep: 'Keep render damp/shaded; wait 24-48 hrs to cure before painting/sealing', effort: '0.5-1 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c04', _row: 12, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 4 of 4', title: 'Tape Peel, Seal & Paint', desc: 'Peel masking tape, run Sikaflex-11FC into 3-5mm stair gap, roll matching masonry paint on visible raw block under stairs', dep: 'Peel tape while slightly green OR score edge; wait 24-48 hrs after Chunk 3 before Sikaflex', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c05', _row: 13, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Front Garage Wall Trellis', chunkLabel: 'Chunk 1 of 1', title: 'Substrate Check & Trellis Install', desc: 'Confirm garage wall substrate & anchors (avoid door/light conduits); mark layout (bottom wire ~500mm up); install 50-75mm standoffs & tension 2 x 10m 316 wire trellis kits', dep: 'Independent (can run any dry morning)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c06', _row: 14, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 1 of 2', title: 'Demo & Base Prep', desc: 'Lift loose white pebbles, pull weeds/roots, level thin coarse sand base below door tracks/weep holes', dep: 'Independent (keep sand base dry/level before fabric)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c07', _row: 15, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 2 of 2', title: 'Mat, Edging & Basalt Pebbles', desc: 'Pin heavy geotextile & charcoal edging, pour 20-30mm dark basalt pebbles, rake & hose off dust', dep: "Complete right after Chunk 1 so wind/rain doesn't disturb sand base", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c08', _row: 16, month: 'Mar 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Star Jasmine Potting (Delayed from Feb)', chunkLabel: 'Chunk 1 of 1', title: 'Pot & Tie In', desc: 'Place 4-5 black 300-400mm nursery pots on pot feet/risers, fill with premium potting mix + slow-release fertiliser, plant Star Jasmine & tie leaders to trellis', dep: 'Wait until early autumn (Mar) cooler temps; hand-water until Sep 2027 drip', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c09', _row: 17, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 1 of 3', title: 'Service Check & Trenching', desc: 'Probe for pipes/services on lawn-facing edge of 1m L-shaped wall; dig trench & brush/clean masonry face', dep: 'Masonry must be dry & clean before priming/membrane', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c10', _row: 18, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 2 of 3', title: 'Prime & Bitumen Membrane', desc: 'Apply primer, then bitumen membrane/coreflute drainage sheet', dep: 'Wait for primer tack-dry (~1-2 hrs) per tin; cure membrane 24 hrs before backfill', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c11', _row: 19, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 3 of 3', title: 'Gravel Backfill & Steel Edging', desc: 'Wrap/backfill trench with gravel + geotextile; peg corten/steel edging for 600-800mm upper bed & file/cap sharp tops', dep: 'Wait at least 24 hrs after Chunk 2 membrane cure', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c12', _row: 20, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 1 of 3', title: 'Tree Pocket Excavation', desc: 'Excavate 1.5-2.0m x 500-600mm clean basin (or mound if bedrock) clear of rubble/concrete washout; backfill low-phosphorus native sandy loam', dep: 'Can dig 1-7 days prior; must finish before Chunk 2 planting', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c13', _row: 21, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 2 of 3', title: 'Plant Coastal Natives, Trailers & Banksia', desc: 'Prep upper bed with native sandy loam; plant Casuarina/Myoporum, Westringia, Lomandra, Kangaroo Paws + backyard retaining wall trailing plants + Coastal Banksia', dep: 'Water in immediately with diluted seaweed tonic; mulch same day', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c14', _row: 22, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 3 of 3', title: 'Mulch & Water-In', desc: 'Spread 50-75mm organic bark mulch keeping 50mm collar clear of stems & rendered wall base', dep: 'Complete within 24 hrs of Chunk 2 to lock in soil moisture', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c15', _row: 23, month: 'Jun 2027', season: 'Winter', category: 'House Maintenance', project: 'Winter Envelope & Gutter Check', chunkLabel: 'Chunk 1 of 1', title: 'Gutters, Doors & Thermal Check', desc: 'Clear gutters & flush downpipes/stormwater; check deck bifold door/window seals & downstairs stairwell void insulation', dep: 'Complete before peak winter rain/cold', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c16', _row: 24, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 1 of 3', title: 'Prep & Wash', desc: 'Clear deck, replace burnt/damaged boards, tighten screws, punch nails, scrub with Napisan wash & rinse', dep: 'MUST dry 24-48 hrs completely before sanding', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c17', _row: 25, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 2 of 3', title: 'Mask & Sand', desc: 'Mask rendered retaining wall/doors; drum sand main field + orbital/edge sand borders & stairs; vacuum/blow dust', dep: "Wait 24-48 hrs after Chunk 1 wash; oil same/next dry day so raw timber doesn't grey", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c18', _row: 26, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 3 of 3', title: 'Oil Coats (2 Thin Coats)', desc: 'Apply Coat 1 penetrating oil, wait manufacturer dry time, apply Coat 2', dep: 'Complete Coat 1 within 24 hrs of sanding; follow tin recoat window for Coat 2', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c19', _row: 27, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 1 of 3', title: 'Flow Test & Driveway Sleeve', desc: 'Check BYDA/private services; 9L bucket test at front-left tap; trench 250-300mm across gravel driveway & install 40-50mm rigid PVC sleeve + 19-25mm poly main', dep: 'Must complete before laying lawn laterals', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c20', _row: 28, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 2 of 3', title: 'Lawn Pop-Up Trenching & Pipe', desc: 'Slice buffalo sod & trench 50mm pop-ups across main upper lawn (300-400mm clear of L-shaped concrete path; leave nature strip off); lay poly pipe', dep: 'Flush open lines BEFORE screwing on nozzles', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c21', _row: 29, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 3 of 3', title: 'Drip Zone, Timer & Test', desc: 'Run separate 6mm/13mm drip line to upper bed & Star Jasmine pots; mount multi-zone digital timer; flush, fit nozzles/emitters & adjust spray arcs', dep: 'Complete within 1 week of Chunk 2 so turf heals smoothly', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c22', _row: 30, month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 1 of 2', title: 'Nature Strip Hand-Scrape', desc: 'Gently hand-scrape top 100-150mm max near A100 asbestos conduit (flat shovel/trowel only); lever loose slabs or prep shallow shelf for capping', dep: "Cap/topdress within 1-2 days so exposed dirt doesn't erode", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c23', _row: 31, month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 2 of 2', title: 'Mow Short & 80/20 Topdress', desc: 'Mow buffalo lawn short; spread 20-30mm 80/20 underlay (and 50-100mm over any bedrock shelf); level with rake leaving leaf tips exposed', dep: 'Water lightly & often immediately for 1-2 wks (use new pop-up timer!)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
+      { id: 'c24', _row: 32, month: 'Nov 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Spring Garden Feed & Mulch Top-Up', chunkLabel: 'Chunk 1 of 1', title: 'Feed & Mulch Top-Up', desc: 'Feed Star Jasmine with slow-release fert & natives/Banksia strictly with low-phosphorus native fert; top up mulch (50mm clear of stems/rendered wall)', dep: 'Complete before peak summer heatwaves', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '', videos: '' },
     ];
 
     const DEFAULT_MILESTONES = [
@@ -538,6 +565,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.chunks) && Array.isArray(parsed.milestones)) {
+            if (!Array.isArray(parsed.materials)) parsed.materials = [];
             return parsed;
           }
         }
@@ -547,6 +575,7 @@
       return {
         chunks: JSON.parse(JSON.stringify(DEFAULT_CHUNKS)),
         milestones: JSON.parse(JSON.stringify(DEFAULT_MILESTONES)),
+        materials: [],
       };
     }
 
@@ -559,8 +588,6 @@
     }
 
     async function loadFromSheet(manual = false) {
-
-      
       const url = getScriptUrl();
       if (!url) {
         setSyncPill('Local Only', 'bg-amber-400');
@@ -598,11 +625,12 @@
               tools: String(pick(r, ['Tools & Materials'], existing.tools || '')),
               safety: String(pick(r, ['Safety / Pro-Tip'], existing.safety || '')),
               steps: String(pick(r, ['Walkthrough Steps'], existing.steps || '')),
+              videos: String(pick(r, ['Video Guides'], existing.videos || '')),
             };
           });
         }
 
-if (Array.isArray(data.tracker) && data.tracker.length) {
+        if (Array.isArray(data.tracker) && data.tracker.length) {
           state.milestones = data.tracker
             .filter(r => {
               const allText = Object.values(r).join(' ').toLowerCase();
@@ -628,12 +656,18 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
             });
         }
 
+        if (Array.isArray(data.materials)) {
+          state.materials = data.materials;
+          document.getElementById('tab-count-materials').textContent = `(${state.materials.length})`;
+        }
+
         saveState();
         populateMonthFilter();
         updateKPIs();
         renderSchedule();
         renderBudgetTable();
         renderTimeline();
+        renderMaterials();
         setSyncPill('Synced w/ Sheet', 'bg-emerald-400');
         if (manual) showToast('Synced latest from Google Sheet');
       } catch (err) {
@@ -752,8 +786,34 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
         stepsWrap.classList.add('hidden');
       }
 
+      const videosRaw = String(chunk.videos || '').trim();
+      const videos = videosRaw
+        ? videosRaw.split(';;').map(entry => {
+            const [label, url] = entry.split('|').map(s => (s || '').trim());
+            return url ? { label: label || 'Watch Video', url } : null;
+          }).filter(Boolean)
+        : [];
+      const videosWrap = document.getElementById('wt-videos-wrap');
+      if (videos.length) {
+        videosWrap.classList.remove('hidden');
+        document.getElementById('wt-videos-list').innerHTML = videos.map(v => `
+          <a href="${v.url}" target="_blank" rel="noopener noreferrer"
+             class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 hover:bg-rose-100 transition text-xs font-semibold">
+            <span class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-rose-600 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+              <span>${v.label}</span>
+            </span>
+            <span class="text-rose-600 shrink-0">Watch ↗</span>
+          </a>
+        `).join('');
+      } else {
+        videosWrap.classList.add('hidden');
+      }
+
       const emptyEl = document.getElementById('wt-empty');
-      emptyEl.classList.toggle('hidden', tools.length > 0 || steps.length > 0 || Boolean(chunk.safety));
+      emptyEl.classList.toggle('hidden', tools.length > 0 || steps.length > 0 || videos.length > 0 || Boolean(chunk.safety));
 
       document.getElementById('walkthrough-modal').classList.remove('hidden');
     }
@@ -805,6 +865,7 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
 
       document.getElementById('kpi-chunks-count').textContent = `${doneChunks} / ${totalChunks}`;
       document.getElementById('tab-count-chunks').textContent = `(${totalChunks})`;
+      document.getElementById('tab-count-materials').textContent = `(${(state.materials || []).length})`;
       document.getElementById('kpi-percent').textContent = `${pct}%`;
       document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
 
@@ -878,7 +939,7 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
         if (catFilter !== 'All' && c.category !== catFilter) return false;
         if (statusFilter !== 'All' && c.status !== statusFilter) return false;
         if (search) {
-          const hay = `${c.title} ${c.desc} ${c.dep} ${c.project} ${c.month} ${c.note} ${c.tools} ${c.steps}`.toLowerCase();
+          const hay = `${c.title} ${c.desc} ${c.dep} ${c.project} ${c.month} ${c.note} ${c.tools} ${c.steps} ${c.videos}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -920,7 +981,7 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               ${items.map(c => {
-                const hasWalkthrough = Boolean(c.tools || c.steps || c.safety);
+                const hasWalkthrough = Boolean(c.tools || c.steps || c.safety || c.videos);
                 return `
                   <article class="bg-white rounded-2xl border ${c.status === 'Completed' ? 'border-emerald-200 bg-emerald-50/20' : 'border-slatewarm-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
                     <div class="space-y-2.5">
@@ -1082,6 +1143,62 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
       }
     }
 
+    function updateMaterialStatus(rowNum, newStatus) {
+      const item = (state.materials || []).find(m => m._row === rowNum);
+      if (!item) return;
+      item['Status'] = newStatus;
+      saveState();
+      renderMaterials();
+      showToast(`${item['Requirement']} → ${newStatus}`);
+      postUpdate('Materials & Sourcing', rowNum, 'Status', newStatus);
+    }
+
+    function renderMaterials() {
+      const container = document.getElementById('materials-container');
+      const items = state.materials || [];
+      if (!items.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slatewarm-200 p-8 text-center text-sm text-slatewarm-700">No materials loaded yet. Deploy the new <code>Code.gs</code> version and tap <strong>Sync</strong>.</div>`;
+        return;
+      }
+
+      const q = document.getElementById('mat-search').value.trim().toLowerCase();
+      const sf = document.getElementById('mat-status-filter').value;
+      const filtered = items.filter(m => {
+        if (sf !== 'All' && (m['Status'] || '') !== sf) return false;
+        if (q && !Object.values(m).join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const statusColors = {
+        'Need to Buy': 'bg-rose-50 text-rose-800 border-rose-200',
+        'Own': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Borrow': 'bg-sky-50 text-sky-800 border-sky-200',
+        'Reused from Earlier Stage': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Purchased': 'bg-sage-700 text-white border-sage-700'
+      };
+
+      container.innerHTML = filtered.map(m => {
+        const st = m['Status'] || 'Need to Buy';
+        const reused = String(m['Sourced From Earlier Stage?'] || '').trim();
+        return `
+          <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <p class="text-[11px] font-semibold text-sage-700">${m['Month'] || ''} • Chunk ${m['Chunk #'] || ''} • ${m['Project / Stage'] || ''}</p>
+              <h4 class="text-sm font-bold text-slatewarm-900">${m['Requirement'] || ''}</h4>
+              <p class="text-xs text-slatewarm-700"><span class="font-semibold">Bunnings:</span> ${m['Suitable Bunnings Item'] || '—'}</p>
+              ${reused && reused !== 'No' ? `<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 inline-block px-2 py-0.5 rounded-lg">Reused: ${reused}</p>` : ''}
+            </div>
+            <select onchange="updateMaterialStatus(${m._row}, this.value)"
+              class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border cursor-pointer focus:outline-none ${statusColors[st] || statusColors['Need to Buy']}">
+              ${['Need to Buy', 'Own', 'Borrow', 'Reused from Earlier Stage', 'Purchased'].map(opt =>
+                `<option value="${opt}" ${opt === st ? 'selected' : ''}>${opt}</option>`
+              ).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderTimeline() {
       const container = document.getElementById('timeline-container');
       container.innerHTML = MONTHS_ORDER.map(info => {
@@ -1126,7 +1243,7 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
     }
 
     function switchTab(tab) {
-      ['schedule', 'budget', 'timeline'].forEach(t => {
+      ['schedule', 'budget', 'timeline', 'materials'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (t === tab) {
@@ -1149,6 +1266,7 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
       state = {
         chunks: JSON.parse(JSON.stringify(DEFAULT_CHUNKS)),
         milestones: JSON.parse(JSON.stringify(DEFAULT_MILESTONES)),
+        materials: [],
       };
       localStorage.removeItem(STORAGE_KEY_CHECKS);
       saveState();
@@ -1157,14 +1275,15 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
       renderSchedule();
       renderBudgetTable();
       renderTimeline();
+      renderMaterials();
       closeResetModal();
       showToast('Tracker reset to default data');
     }
 
     function exportCSV() {
-      const headers = ['Month', 'Season', 'Category', 'Project', 'Chunk', 'Title', 'Description', 'Time Dependency', 'Effort', 'Status', 'Tools & Materials', 'Safety / Pro-Tip', 'Walkthrough Steps', 'Notes'];
+      const headers = ['Month', 'Season', 'Category', 'Project', 'Chunk', 'Title', 'Description', 'Time Dependency', 'Effort', 'Status', 'Tools & Materials', 'Safety / Pro-Tip', 'Walkthrough Steps', 'Video Guides', 'Notes'];
       const rows = state.chunks.map(c => [
-        c.month, c.season, c.category, c.project, c.chunkLabel, c.title, c.desc, c.dep, c.effort, c.status, c.tools || '', c.safety || '', c.steps || '', c.note || ''
+        c.month, c.season, c.category, c.project, c.chunkLabel, c.title, c.desc, c.dep, c.effort, c.status, c.tools || '', c.safety || '', c.steps || '', c.videos || '', c.note || ''
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
 
       const csv = [headers.join(','), ...rows].join('\n');
@@ -1186,6 +1305,7 @@ if (Array.isArray(data.tracker) && data.tracker.length) {
     renderSchedule();
     renderBudgetTable();
     renderTimeline();
+    renderMaterials();
     loadFromSheet(false);
   </script>
 </body>
