@@ -605,9 +605,8 @@
 if (Array.isArray(data.tracker) && data.tracker.length) {
           state.milestones = data.tracker
             .filter(r => {
-              const m = String(pick(r, ['Month'], '')).toLowerCase();
-              const t = String(pick(r, ['Activity / Milestone'], '')).toLowerCase();
-              return !m.includes('total') && !t.includes('total');
+              const allText = Object.values(r).join(' ').toLowerCase();
+              return !allText.includes('total');
             })
             .map((r, i) => {
               const month = pick(r, ['Month'], '');
