@@ -289,6 +289,7 @@
           <p class="text-xs text-slatewarm-700 mt-1">DIY ($3,910) + Melbourne Sale ($7,500)</p>
         </div>
       </div>
+      
 
       <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between">
         <div class="flex items-center justify-between">
@@ -915,12 +916,34 @@
       document.getElementById('kpi-percent').textContent = `${pct}%`;
       document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
 
-      const activeMilestones = state.milestones.filter(m => !m.deferred);
-      const estTotal = activeMilestones.reduce((s, m) => s + Number(m.est || 0), 0);
+const activeMilestones = state.milestones.filter(m => !m.deferred);
+      const melbTotal = activeMilestones
+        .filter(m => m.category === 'Melbourne Sale')
+        .reduce((s, m) => s + Number(m.est || 0), 0);
+      const diyTotal = activeMilestones
+        .filter(m => m.category !== 'Melbourne Sale')
+        .reduce((s, m) => s + Number(m.est || 0), 0);
+      const estTotal = diyTotal + melbTotal;
       const actualTotal = activeMilestones.reduce((s, m) => s + Number(m.actual || 0), 0);
       const remaining = estTotal - actualTotal;
 
+      // Live Materials To-Buy rollup (excludes Own, Borrow, Reused)
+      const matItems = state.materials || [];
+      const matToBuy = matItems
+        .filter(m => (m['Status'] || 'Need to Buy') === 'Need to Buy')
+        .reduce((s, m) => s + parseNum(m['Est. Price (AUD)'] || 0), 0);
+      const matPurchased = matItems
+        .filter(m => (m['Status'] || '') === 'Purchased')
+        .reduce((s, m) => s + parseNum(m['Est. Price (AUD)'] || 0), 0);
+      const matOutPocket = matToBuy + matPurchased;
+
       document.getElementById('kpi-est-cost').textContent = formatCurrency(estTotal);
+      const kpiSub = document.querySelector('#kpi-est-cost + p');
+      if (kpiSub) {
+        kpiSub.textContent = matItems.length
+          ? `DIY ${formatCurrency(diyTotal)} (Materials ${formatCurrency(matOutPocket)}) + Melb ${formatCurrency(melbTotal)}`
+          : `DIY ${formatCurrency(diyTotal)} + Melbourne Sale ${formatCurrency(melbTotal)}`;
+      }
       document.getElementById('kpi-actual-cost').textContent = formatCurrency(actualTotal);
 
       const varBadge = document.getElementById('kpi-variance-badge');
@@ -1144,12 +1167,19 @@
           else if (variance < 0) varHtml = `<span class="text-emerald-600 font-semibold">${formatCurrency(variance)}</span>`;
           else varHtml = `<span class="text-sage-700 font-semibold">$0</span>`;
         }
+        const matForMonth = (state.materials || [])
+          .filter(x => x['Month'] === m.month && ['Need to Buy', 'Purchased'].includes(x['Status'] || 'Need to Buy'))
+          .reduce((s, x) => s + parseNum(x['Est. Price (AUD)'] || 0), 0);
+        const showMatBadge = !m.deferred && m.category !== 'Melbourne Sale' && m.est > 0 && matForMonth > 0;
 
         return `
           <tr class="${m.deferred ? 'bg-slatewarm-50/70 opacity-75' : 'hover:bg-sage-50/40'} transition">
             <td class="py-3 px-4 font-semibold whitespace-nowrap">${m.month}</td>
             <td class="py-3 px-4 whitespace-nowrap"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${getCategoryBadgeClass(m.category)}">${m.category}</span></td>
-            <td class="py-3 px-4 font-medium text-slatewarm-900">${m.title}</td>
+           <td class="py-3 px-4 font-medium text-slatewarm-900">
+              ${m.title}
+              ${showMatBadge ? `<div class="text-[11px] font-medium text-sage-700 mt-0.5">Materials list: ${formatCurrency(matForMonth)} • Buffer: ${formatCurrency(Math.max(0, m.est - matForMonth))}</div>` : ''}
+            </td>
             <td class="py-3 px-4 text-right font-medium">${formatCurrency(m.est)}</td>
             <td class="py-3 px-4 text-right">
               <div class="relative inline-flex items-center">
@@ -1189,11 +1219,13 @@
       }
     }
 
-    function updateMaterialStatus(rowNum, newStatus) {
+function updateMaterialStatus(rowNum, newStatus) {
       const item = (state.materials || []).find(m => m._row === rowNum);
       if (!item) return;
       item['Status'] = newStatus;
       saveState();
+      updateKPIs();
+      renderBudgetTable();
       renderMaterials();
       showToast(`${item['Requirement']} → ${newStatus}`);
       postUpdate('Materials & Sourcing', rowNum, 'Status', newStatus);
@@ -1215,7 +1247,7 @@ let openStages = new Set();
         return;
       }
 
-      // 1. Update Scorecard KPIs (across all 62 items)
+      // 1. Update Scorecard KPIs (across all items)
       const countBy = status => items.filter(m => (m['Status'] || 'Need to Buy') === status).length;
       const total = items.length;
       const needToBuyItems = items.filter(m => (m['Status'] || 'Need to Buy') === 'Need to Buy');
