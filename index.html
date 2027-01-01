@@ -799,23 +799,80 @@
         depEl.classList.add('hidden');
       }
 
-      const checks = getChecksMap();
-      const tools = String(chunk.tools || '').split(',').map(s => s.trim()).filter(Boolean);
+const checks = getChecksMap();
+      const chunkNumMatch = String(chunk.chunkLabel || '').match(/\d+/);
+      const chunkNum = chunkNumMatch ? chunkNumMatch[0] : '';
+
+      // Match live items from Materials & Sourcing by Month + Chunk #
+      const linkedMaterials = (state.materials || []).filter(m => {
+        const mMonth = String(m['Month'] || '').trim().toLowerCase();
+        const cMonth = String(chunk.month || '').trim().toLowerCase();
+        const mChunk = String(m['Chunk #'] || '').trim();
+        return mMonth === cMonth && mChunk === chunkNum;
+      });
+
+      const statusColors = {
+        'Need to Buy': 'bg-rose-50 text-rose-800 border-rose-200',
+        'Own': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Borrow': 'bg-sky-50 text-sky-800 border-sky-200',
+        'Reused from Earlier Stage': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Purchased': 'bg-sage-700 text-white border-sage-700'
+      };
+
       const toolsWrap = document.getElementById('wt-tools-wrap');
-      if (tools.length) {
+      const toolsList = document.getElementById('wt-tools-list');
+      const toolsNote = toolsWrap.querySelector('span');
+
+      if (linkedMaterials.length) {
         toolsWrap.classList.remove('hidden');
-        document.getElementById('wt-tools-list').innerHTML = tools.map((t, idx) => {
-          const key = `${chunk.id}_t${idx}`;
+        if (toolsNote) toolsNote.textContent = 'Synced w/ Materials & Sheet';
+        toolsList.innerHTML = linkedMaterials.map(m => {
+          const st = m['Status'] || 'Need to Buy';
+          const price = parseNum(m['Est. Price (AUD)'] || 0);
+          const url = String(m['Bunnings URL'] || '').trim();
+          const key = `${chunk.id}_mat_${m._row}`;
           const checked = checks[key] ? 'checked' : '';
           return `
-            <li class="flex items-start gap-2.5">
-              <input type="checkbox" ${checked} onchange="toggleToolCheck('${key}', this.checked)" class="mt-0.5 w-4 h-4 rounded accent-sage-700 cursor-pointer shrink-0" />
-              <span class="leading-snug">${t}</span>
+            <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-sage-100 last:border-b-0 last:pb-0">
+              <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                <input type="checkbox" ${checked} onchange="toggleToolCheck('${key}', this.checked)" class="mt-0.5 w-4 h-4 rounded accent-sage-700 cursor-pointer shrink-0" />
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slatewarm-900 leading-snug">${m['Requirement'] || ''}</p>
+                  <p class="text-[11px] text-slatewarm-700 leading-snug">${m['Suitable Bunnings Item'] || '—'}</p>
+                  ${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-semibold text-sage-800 underline hover:text-sage-900 mt-0.5">Bunnings Link ↗</a>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 pl-6 sm:pl-0">
+                <span class="text-xs font-bold text-slatewarm-900">${price > 0 ? '$' + price.toFixed(2) : '—'}</span>
+                <select onchange="updateMaterialStatus(${m._row}, this.value); openWalkthroughModal('${chunk.id}');"
+                  class="text-[11px] font-semibold px-2.5 py-1 rounded-full border cursor-pointer focus:outline-none ${statusColors[st] || statusColors['Need to Buy']}">
+                  ${['Need to Buy', 'Own', 'Borrow', 'Reused from Earlier Stage', 'Purchased'].map(opt =>
+                    `<option value="${opt}" ${opt === st ? 'selected' : ''}>${opt}</option>`
+                  ).join('')}
+                </select>
+              </div>
             </li>
           `;
         }).join('');
       } else {
-        toolsWrap.classList.add('hidden');
+        // Fallback to static Schedule text if no Materials rows match this chunk
+        const tools = String(chunk.tools || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (tools.length) {
+          toolsWrap.classList.remove('hidden');
+          if (toolsNote) toolsNote.textContent = 'Saved on this device';
+          toolsList.innerHTML = tools.map((t, idx) => {
+            const key = `${chunk.id}_t${idx}`;
+            const checked = checks[key] ? 'checked' : '';
+            return `
+              <li class="flex items-start gap-2.5">
+                <input type="checkbox" ${checked} onchange="toggleToolCheck('${key}', this.checked)" class="mt-0.5 w-4 h-4 rounded accent-sage-700 cursor-pointer shrink-0" />
+                <span class="leading-snug">${t}</span>
+              </li>
+            `;
+          }).join('');
+        } else {
+          toolsWrap.classList.add('hidden');
+        }
       }
 
       const steps = String(chunk.steps || '')
@@ -862,7 +919,8 @@
       }
 
       const emptyEl = document.getElementById('wt-empty');
-      emptyEl.classList.toggle('hidden', tools.length > 0 || steps.length > 0 || videos.length > 0 || Boolean(chunk.safety));
+      const hasTools = linkedMaterials.length > 0 || Boolean(String(chunk.tools || '').trim());
+      emptyEl.classList.toggle('hidden', hasTools || steps.length > 0 || videos.length > 0 || Boolean(chunk.safety));
 
       document.getElementById('walkthrough-modal').classList.remove('hidden');
     }
