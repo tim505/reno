@@ -50,7 +50,6 @@
       color: #1d221f;
       -webkit-tap-highlight-color: transparent;
     }
-    /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -77,8 +76,62 @@
     <span id="toast-msg">Saved</span>
   </div>
 
+  <!-- Walkthrough & Checklist Modal (Live from Google Sheet) -->
+  <div id="walkthrough-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+       onclick="if (event.target === this) closeWalkthroughModal()">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-slatewarm-200 w-full sm:max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slatewarm-200 flex items-start justify-between gap-3 bg-sage-50">
+        <div>
+          <p id="wt-subtitle" class="text-xs font-semibold text-sage-700 uppercase tracking-wide"></p>
+          <h3 id="wt-title" class="text-base sm:text-lg font-bold text-slatewarm-900 leading-snug"></h3>
+        </div>
+        <button onclick="closeWalkthroughModal()" class="p-2 rounded-lg text-slatewarm-700 hover:bg-sage-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div id="wt-warning" class="hidden text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 p-3.5 rounded-xl leading-relaxed flex items-start gap-2.5">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+          <span id="wt-warning-text"></span>
+        </div>
+
+        <div id="wt-dep" class="hidden text-xs font-medium text-slatewarm-800 bg-slatewarm-50 border border-slatewarm-200 p-3 rounded-xl flex items-start gap-2">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-sage-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span><strong class="text-slatewarm-900">Time Dependency:</strong> <span id="wt-dep-text"></span></span>
+        </div>
+
+        <div id="wt-tools-wrap" class="hidden">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-slatewarm-700">Tools &amp; Materials Checklist</h4>
+            <span class="text-[11px] text-slatewarm-700">Saved on this device</span>
+          </div>
+          <ul id="wt-tools-list" class="space-y-2 text-sm text-slatewarm-900 bg-sage-50/50 border border-sage-100 rounded-xl p-3.5"></ul>
+        </div>
+
+        <div id="wt-steps-wrap" class="hidden">
+          <h4 class="text-xs font-bold uppercase tracking-wide text-slatewarm-700 mb-2.5">Step-by-Step Walkthrough</h4>
+          <ol id="wt-steps-list" class="space-y-3 text-sm text-slatewarm-800"></ol>
+        </div>
+
+        <div id="wt-empty" class="hidden text-sm text-slatewarm-700 bg-slatewarm-50 border border-slatewarm-200 rounded-xl p-4">
+          No detailed walkthrough found for this chunk yet. Tap <strong>Sync</strong> after connecting your Google Sheet URL in Settings to pull the latest <code>Tools &amp; Materials</code>, <code>Safety / Pro-Tip</code>, and <code>Walkthrough Steps</code> columns.
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slatewarm-50 border-t border-slatewarm-200 flex items-center justify-end gap-2">
+        <button onclick="closeWalkthroughModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sage-700 text-white hover:bg-sage-800 transition shadow-sm">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Note Modal -->
-  <div id="note-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="note-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+       onclick="if (event.target === this) closeNoteModal()">
     <div class="bg-white rounded-2xl shadow-xl border border-slatewarm-200 w-full max-w-lg overflow-hidden">
       <div class="px-5 py-4 border-b border-slatewarm-200 flex items-center justify-between bg-sage-50">
         <div>
@@ -111,19 +164,49 @@
     </div>
   </div>
 
-  <!-- Reset Confirm Modal (No browser confirm()) -->
-  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- Google Sheets Sync Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+       onclick="if (event.target === this) closeSettingsModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slatewarm-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slatewarm-200 flex items-center justify-between bg-sage-50">
+        <h3 class="text-base font-bold text-slatewarm-900">Google Sheets Sync Setup</h3>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-lg text-slatewarm-700 hover:bg-sage-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slatewarm-700 leading-relaxed">
+          Paste your deployed Google Apps Script Web App URL (ending in <code class="bg-slatewarm-100 px-1 py-0.5 rounded">/exec</code>). When connected, status changes, actual spend, and walkthrough columns sync two-way with your Sheet.
+        </p>
+        <div>
+          <label for="script-url-input" class="block text-xs font-semibold text-slatewarm-700 uppercase tracking-wide mb-1">Apps Script /exec URL</label>
+          <input id="script-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slatewarm-300 px-3 py-2 text-xs text-slatewarm-900 focus:outline-none focus:ring-2 focus:ring-sage-500" />
+        </div>
+        <p class="text-[11px] text-slatewarm-700">Saved locally in this browser only.</p>
+      </div>
+      <div class="px-5 py-3.5 bg-slatewarm-50 border-t border-slatewarm-200 flex items-center justify-end gap-2">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slatewarm-700 hover:bg-slatewarm-200 transition">Cancel</button>
+        <button onclick="saveSettings()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sage-700 text-white hover:bg-sage-800 transition shadow-sm">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slatewarm-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+       onclick="if (event.target === this) closeResetModal()">
     <div class="bg-white rounded-2xl shadow-xl border border-slatewarm-200 w-full max-w-md p-6">
       <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
         </svg>
       </div>
-      <h3 class="text-lg font-bold text-slatewarm-900 mb-1">Reset All Progress?</h3>
-      <p class="text-sm text-slatewarm-700 mb-5">This will clear all saved statuses, actual spend entries, and personal notes, restoring the original 2027 plan.</p>
+      <h3 class="text-lg font-bold text-slatewarm-900 mb-1">Reset Local Progress?</h3>
+      <p class="text-sm text-slatewarm-700 mb-5">This will clear locally saved statuses, actual spend entries, notes, and tool checkboxes, restoring the default 2027 plan. (It does not wipe your Google Sheet.)</p>
       <div class="flex justify-end gap-2">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slatewarm-700 hover:bg-slatewarm-100 transition">Cancel</button>
-        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">Reset Demo Data</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">Reset Local Data</button>
       </div>
     </div>
   </div>
@@ -139,21 +222,36 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">2027 Renovation &amp; DIY Tracker</h1>
-          <p class="text-xs sm:text-sm text-sage-200">Engadine, NSW &bull; Tim's Project, Schedule &amp; Budget Hub</p>
+          <p class="text-xs sm:text-sm text-sage-200 flex flex-wrap items-center gap-2">
+            <span>Engadine, NSW &bull; Tim's Hub</span>
+            <span id="sync-status-pill" class="inline-flex items-center gap-1.5 text-[11px] bg-sage-800 border border-sage-600/60 px-2 py-0.5 rounded-full text-sage-100">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Only
+            </span>
+          </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 self-start sm:self-auto">
+      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <button onclick="loadFromSheet(true)" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sage-700 hover:bg-sage-600 text-white border border-sage-500/50 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          Sync
+        </button>
+        <button onclick="openSettingsModal()" title="Configure Google Sheets URL" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sage-800 hover:bg-sage-700 text-sage-100 border border-sage-600/50 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Sheet URL
+        </button>
         <button onclick="exportCSV()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sage-800 hover:bg-sage-700 text-sage-100 border border-sage-600/50 transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
           </svg>
-          Export CSV
+          CSV
         </button>
         <button onclick="openResetModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sage-800 hover:bg-rose-900/60 text-sage-200 hover:text-white border border-sage-600/50 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
           Reset
         </button>
       </div>
@@ -165,7 +263,6 @@
 
     <!-- Top KPI Summary Bar -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Overall Progress -->
       <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-semibold uppercase tracking-wide text-slatewarm-700">DIY Progress</span>
@@ -180,7 +277,6 @@
         </div>
       </div>
 
-      <!-- Estimated DIY/Prep Cost -->
       <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between">
         <span class="text-xs font-semibold uppercase tracking-wide text-slatewarm-700">Est. 2027 Active Budget</span>
         <div class="mt-1">
@@ -189,7 +285,6 @@
         </div>
       </div>
 
-      <!-- Actual Spend -->
       <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col justify-between">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wide text-slatewarm-700">Actual Spend</span>
@@ -201,7 +296,6 @@
         </div>
       </div>
 
-      <!-- Next Up / Active Month -->
       <div class="bg-sage-50 rounded-2xl border border-sage-200 p-4 shadow-sm flex flex-col justify-between">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wide text-sage-800">Next Up</span>
@@ -220,7 +314,7 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
         </svg>
-        Half-Day Schedule <span class="text-xs opacity-80">(24)</span>
+        Half-Day Schedule <span id="tab-count-chunks" class="text-xs opacity-80">(24)</span>
       </button>
       <button id="tab-btn-budget" onclick="switchTab('budget')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slatewarm-700 hover:bg-sage-50">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -238,7 +332,6 @@
 
     <!-- TAB 1: HALF-DAY SCHEDULE -->
     <section id="view-schedule" class="space-y-5">
-      <!-- Filter Bar -->
       <div class="bg-white rounded-2xl border border-slatewarm-200 p-4 shadow-sm flex flex-col lg:flex-row gap-3">
         <div class="relative flex-1">
           <svg class="w-4 h-4 text-slatewarm-700 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -265,7 +358,6 @@
         </div>
       </div>
 
-      <!-- Chunks Container -->
       <div id="schedule-container" class="space-y-6"></div>
     </section>
 
@@ -275,7 +367,7 @@
         <div class="px-5 py-4 border-b border-slatewarm-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-sage-50/60">
           <div>
             <h2 class="text-base font-bold text-slatewarm-900">2027 Master Milestones &amp; Budget</h2>
-            <p class="text-xs text-slatewarm-700">Edit actual spend inline — totals and variance update automatically. Post-2028 deferred items are excluded from active 2027 KPIs.</p>
+            <p class="text-xs text-slatewarm-700">Edit actual spend inline — totals sync straight to your Google Sheet (when connected) and update variance automatically.</p>
           </div>
           <span class="text-xs font-semibold text-sage-800 bg-sage-100 px-2.5 py-1 rounded-full self-start sm:self-auto">
             All Items Total: $20,410 (incl. $9,000 Deferred)
@@ -312,7 +404,6 @@
 
     <!-- TAB 3: SEASONAL TIMELINE & DEPENDENCIES -->
     <section id="view-timeline" class="hidden space-y-5">
-      <!-- Critical Rules Banner -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
           <p class="text-xs font-bold text-amber-900 uppercase tracking-wide mb-1">Summer Rule (Jan–Feb)</p>
@@ -332,7 +423,6 @@
         </div>
       </div>
 
-      <!-- 12-Month Timeline Grid -->
       <div id="timeline-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -341,70 +431,65 @@
   <footer class="border-t border-slatewarm-200 bg-white mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slatewarm-700">
       <span>2027 Renovation &amp; DIY Tracker &bull; Engadine NSW</span>
-      <span>Changes auto-save locally to your browser (localStorage)</span>
+      <span>Two-way Google Sheets sync + offline localStorage cache</span>
     </div>
   </footer>
 
   <script>
-    const STORAGE_KEY = 'engadine_2027_reno_tracker_v1';
+    const STORAGE_KEY = 'engadine_2027_reno_tracker_v2';
+    const STORAGE_KEY_URL = 'engadine_2027_script_url';
+    const STORAGE_KEY_CHECKS = 'engadine_2027_tool_checks';
+
+    // Optional: paste your /exec URL here so every new device connects automatically
+    const DEFAULT_SCRIPT_URL = '';
 
     const DEFAULT_CHUNKS = [
-      // Jan 2027
-      { id: 'c01', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 1 of 4', title: 'Prep & Structural Patch', desc: 'Scoop gravel from PVC junction, clear loose block tops, mist damp, shutter & pack broken corners/hollow cores with bagged structural mortar', dep: 'Must cure AT LEAST 24 hrs before fixing corner beads or rendering', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c02', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 2 of 4', title: 'Beads, Membrane & Masking', desc: 'Mask merbau treads/risers (no stringer); fix stepped PVC J-beads (3-5mm off timber) & top PVC corner bead; trim black dimple membrane below block tops; core 25mm PVC-sleeved weep holes', dep: 'Wait at least 24 hrs after Chunk 1 mortar patch', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c03', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 3 of 4', title: 'Primer & Base/Texture Render', desc: 'Prime bare block, trowel base coat & texture render above turf line using 1.8m straight edge/darby (work in shade / out of harsh sun)', dep: 'Keep render damp/shaded; wait 24-48 hrs to cure before painting/sealing', effort: '0.5-1 day', status: 'Not Started', note: '' },
-      { id: 'c04', month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 4 of 4', title: 'Tape Peel, Seal & Paint', desc: 'Peel masking tape, run Sikaflex-11FC into 3-5mm stair gap, roll matching masonry paint on visible raw block under stairs', dep: 'Peel tape while slightly green OR score edge; wait 24-48 hrs after Chunk 3 before Sikaflex', effort: '0.5 day', status: 'Not Started', note: '' },
-      // Feb 2027
-      { id: 'c05', month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Front Garage Wall Trellis', chunkLabel: 'Chunk 1 of 1', title: 'Substrate Check & Trellis Install', desc: 'Confirm garage wall substrate & anchors (avoid door/light conduits); mark layout (bottom wire ~500mm up); install 50-75mm standoffs & tension 2 x 10m 316 wire trellis kits', dep: 'Independent (can run any dry morning)', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c06', month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 1 of 2', title: 'Demo & Base Prep', desc: 'Lift loose white pebbles, pull weeds/roots, level thin coarse sand base below door tracks/weep holes', dep: 'Independent (keep sand base dry/level before fabric)', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c07', month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 2 of 2', title: 'Mat, Edging & Basalt Pebbles', desc: 'Pin heavy geotextile & charcoal edging, pour 20-30mm dark basalt pebbles, rake & hose off dust', dep: "Complete right after Chunk 1 so wind/rain doesn't disturb sand base", effort: '0.5 day', status: 'Not Started', note: '' },
-      // Mar 2027
-      { id: 'c08', month: 'Mar 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Star Jasmine Potting (Delayed from Feb)', chunkLabel: 'Chunk 1 of 1', title: 'Pot & Tie In', desc: 'Place 4-5 black 300-400mm nursery pots on pot feet/risers, fill with premium potting mix + slow-release fertiliser, plant Star Jasmine & tie leaders to trellis', dep: 'Wait until early autumn (Mar) cooler temps; hand-water until Sep 2027 drip', effort: '0.5 day', status: 'Not Started', note: '' },
-      // Apr 2027
-      { id: 'c09', month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 1 of 3', title: 'Service Check & Trenching', desc: 'Probe for pipes/services on lawn-facing edge of 1m L-shaped wall; dig trench & brush/clean masonry face', dep: 'Masonry must be dry & clean before priming/membrane', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c10', month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 2 of 3', title: 'Prime & Bitumen Membrane', desc: 'Apply primer, then bitumen membrane/coreflute drainage sheet', dep: 'Wait for primer tack-dry (~1-2 hrs) per tin; cure membrane 24 hrs before backfill', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c11', month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 3 of 3', title: 'Gravel Backfill & Steel Edging', desc: 'Wrap/backfill trench with gravel + geotextile; peg corten/steel edging for 600-800mm upper bed & file/cap sharp tops', dep: 'Wait at least 24 hrs after Chunk 2 membrane cure', effort: '0.5 day', status: 'Not Started', note: '' },
-      // May 2027
-      { id: 'c12', month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 1 of 3', title: 'Tree Pocket Excavation', desc: 'Excavate 1.5-2.0m x 500-600mm clean basin (or mound if bedrock) clear of rubble/concrete washout; backfill low-phosphorus native sandy loam', dep: 'Can dig 1-7 days prior; must finish before Chunk 2 planting', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c13', month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 2 of 3', title: 'Plant Coastal Natives, Trailers & Banksia', desc: 'Prep upper bed with native sandy loam; plant Casuarina/Myoporum, Westringia, Lomandra, Kangaroo Paws + backyard retaining wall trailing plants + Coastal Banksia', dep: 'Water in immediately with diluted seaweed tonic; mulch same day', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c14', month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 3 of 3', title: 'Mulch & Water-In', desc: 'Spread 50-75mm organic bark mulch keeping 50mm collar clear of stems & rendered wall base', dep: 'Complete within 24 hrs of Chunk 2 to lock in soil moisture', effort: '0.5 day', status: 'Not Started', note: '' },
-      // Jun 2027
-      { id: 'c15', month: 'Jun 2027', season: 'Winter', category: 'House Maintenance', project: 'Winter Envelope & Gutter Check', chunkLabel: 'Chunk 1 of 1', title: 'Gutters, Doors & Thermal Check', desc: 'Clear gutters & flush downpipes/stormwater; check deck bifold door/window seals & downstairs stairwell void insulation', dep: 'Complete before peak winter rain/cold', effort: '0.5 day', status: 'Not Started', note: '' },
-      // Aug 2027
-      { id: 'c16', month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 1 of 3', title: 'Prep & Wash', desc: 'Clear deck, replace burnt/damaged boards, tighten screws, punch nails, scrub with Napisan wash & rinse', dep: 'MUST dry 24-48 hrs completely before sanding', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c17', month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 2 of 3', title: 'Mask & Sand', desc: 'Mask rendered retaining wall/doors; drum sand main field + orbital/edge sand borders & stairs; vacuum/blow dust', dep: "Wait 24-48 hrs after Chunk 1 wash; oil same/next dry day so raw timber doesn't grey", effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c18', month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 3 of 3', title: 'Oil Coats (2 Thin Coats)', desc: 'Apply Coat 1 penetrating oil, wait manufacturer dry time, apply Coat 2', dep: 'Complete Coat 1 within 24 hrs of sanding; follow tin recoat window for Coat 2', effort: '0.5 day', status: 'Not Started', note: '' },
-      // Sep 2027
-      { id: 'c19', month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 1 of 3', title: 'Flow Test & Driveway Sleeve', desc: 'Check BYDA/private services; 9L bucket test at front-left tap; trench 250-300mm across gravel driveway & install 40-50mm rigid PVC sleeve + 19-25mm poly main', dep: 'Must complete before laying lawn laterals', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c20', month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 2 of 3', title: 'Lawn Pop-Up Trenching & Pipe', desc: 'Slice buffalo sod & trench 50mm pop-ups across main upper lawn (300-400mm clear of L-shaped concrete path; leave nature strip off); lay poly pipe', dep: 'Flush open lines BEFORE screwing on nozzles', effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c21', month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 3 of 3', title: 'Drip Zone, Timer & Test', desc: 'Run separate 6mm/13mm drip line to upper bed & Star Jasmine pots; mount multi-zone digital timer; flush, fit nozzles/emitters & adjust spray arcs', dep: 'Complete within 1 week of Chunk 2 so turf heals smoothly', effort: '0.5 day', status: 'Not Started', note: '' },
-      // Oct 2027
-      { id: 'c22', month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 1 of 2', title: 'Nature Strip Hand-Scrape', desc: 'Gently hand-scrape top 100-150mm max near A100 asbestos conduit (flat shovel/trowel only); lever loose slabs or prep shallow shelf for capping', dep: "Cap/topdress within 1-2 days so exposed dirt doesn't erode", effort: '0.5 day', status: 'Not Started', note: '' },
-      { id: 'c23', month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 2 of 2', title: 'Mow Short & 80/20 Topdress', desc: 'Mow buffalo lawn short; spread 20-30mm 80/20 underlay (and 50-100mm over any bedrock shelf); level with rake leaving leaf tips exposed', dep: 'Water lightly & often immediately for 1-2 wks (use new pop-up timer!)', effort: '0.5 day', status: 'Not Started', note: '' },
-      // Nov 2027
-      { id: 'c24', month: 'Nov 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Spring Garden Feed & Mulch Top-Up', chunkLabel: 'Chunk 1 of 1', title: 'Feed & Mulch Top-Up', desc: 'Feed Star Jasmine with slow-release fert & natives/Banksia strictly with low-phosphorus native fert; top up mulch (50mm clear of stems/rendered wall)', dep: 'Complete before peak summer heatwaves', effort: '0.5 day', status: 'Not Started', note: '' },
+      { id: 'c01', _row: 9,  month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 1 of 4', title: 'Prep & Structural Patch', desc: 'Scoop gravel from PVC junction, clear loose block tops, mist damp, shutter & pack broken corners/hollow cores with bagged structural mortar', dep: 'Must cure AT LEAST 24 hrs before fixing corner beads or rendering', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c02', _row: 10, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 2 of 4', title: 'Beads, Membrane & Masking', desc: 'Mask merbau treads/risers (no stringer); fix stepped PVC J-beads (3-5mm off timber) & top PVC corner bead; trim black dimple membrane below block tops; core 25mm PVC-sleeved weep holes', dep: 'Wait at least 24 hrs after Chunk 1 mortar patch', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c03', _row: 11, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 3 of 4', title: 'Primer & Base/Texture Render', desc: 'Prime bare block, trowel base coat & texture render above turf line using 1.8m straight edge/darby (work in shade / out of harsh sun)', dep: 'Keep render damp/shaded; wait 24-48 hrs to cure before painting/sealing', effort: '0.5-1 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c04', _row: 12, month: 'Jan 2027', season: 'Summer', category: 'Backyard Reno', project: 'Backyard Retaining Wall Render', chunkLabel: 'Chunk 4 of 4', title: 'Tape Peel, Seal & Paint', desc: 'Peel masking tape, run Sikaflex-11FC into 3-5mm stair gap, roll matching masonry paint on visible raw block under stairs', dep: 'Peel tape while slightly green OR score edge; wait 24-48 hrs after Chunk 3 before Sikaflex', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c05', _row: 13, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Front Garage Wall Trellis', chunkLabel: 'Chunk 1 of 1', title: 'Substrate Check & Trellis Install', desc: 'Confirm garage wall substrate & anchors (avoid door/light conduits); mark layout (bottom wire ~500mm up); install 50-75mm standoffs & tension 2 x 10m 316 wire trellis kits', dep: 'Independent (can run any dry morning)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c06', _row: 14, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 1 of 2', title: 'Demo & Base Prep', desc: 'Lift loose white pebbles, pull weeds/roots, level thin coarse sand base below door tracks/weep holes', dep: 'Independent (keep sand base dry/level before fabric)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c07', _row: 15, month: 'Feb 2027', season: 'Summer', category: 'Front Yard Reno', project: 'Entry Path Pebble Border Refresh', chunkLabel: 'Chunk 2 of 2', title: 'Mat, Edging & Basalt Pebbles', desc: 'Pin heavy geotextile & charcoal edging, pour 20-30mm dark basalt pebbles, rake & hose off dust', dep: "Complete right after Chunk 1 so wind/rain doesn't disturb sand base", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c08', _row: 16, month: 'Mar 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Star Jasmine Potting (Delayed from Feb)', chunkLabel: 'Chunk 1 of 1', title: 'Pot & Tie In', desc: 'Place 4-5 black 300-400mm nursery pots on pot feet/risers, fill with premium potting mix + slow-release fertiliser, plant Star Jasmine & tie leaders to trellis', dep: 'Wait until early autumn (Mar) cooler temps; hand-water until Sep 2027 drip', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c09', _row: 17, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 1 of 3', title: 'Service Check & Trenching', desc: 'Probe for pipes/services on lawn-facing edge of 1m L-shaped wall; dig trench & brush/clean masonry face', dep: 'Masonry must be dry & clean before priming/membrane', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c10', _row: 18, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 2 of 3', title: 'Prime & Bitumen Membrane', desc: 'Apply primer, then bitumen membrane/coreflute drainage sheet', dep: 'Wait for primer tack-dry (~1-2 hrs) per tin; cure membrane 24 hrs before backfill', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c11', _row: 19, month: 'Apr 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Upper-Wall Waterproofing & Steel Edging', chunkLabel: 'Chunk 3 of 3', title: 'Gravel Backfill & Steel Edging', desc: 'Wrap/backfill trench with gravel + geotextile; peg corten/steel edging for 600-800mm upper bed & file/cap sharp tops', dep: 'Wait at least 24 hrs after Chunk 2 membrane cure', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c12', _row: 20, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 1 of 3', title: 'Tree Pocket Excavation', desc: 'Excavate 1.5-2.0m x 500-600mm clean basin (or mound if bedrock) clear of rubble/concrete washout; backfill low-phosphorus native sandy loam', dep: 'Can dig 1-7 days prior; must finish before Chunk 2 planting', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c13', _row: 21, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 2 of 3', title: 'Plant Coastal Natives, Trailers & Banksia', desc: 'Prep upper bed with native sandy loam; plant Casuarina/Myoporum, Westringia, Lomandra, Kangaroo Paws + backyard retaining wall trailing plants + Coastal Banksia', dep: 'Water in immediately with diluted seaweed tonic; mulch same day', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c14', _row: 22, month: 'May 2027', season: 'Autumn', category: 'Front Yard Reno', project: 'Autumn Planting Batch (Natives, Trailing & Banksia)', chunkLabel: 'Chunk 3 of 3', title: 'Mulch & Water-In', desc: 'Spread 50-75mm organic bark mulch keeping 50mm collar clear of stems & rendered wall base', dep: 'Complete within 24 hrs of Chunk 2 to lock in soil moisture', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c15', _row: 23, month: 'Jun 2027', season: 'Winter', category: 'House Maintenance', project: 'Winter Envelope & Gutter Check', chunkLabel: 'Chunk 1 of 1', title: 'Gutters, Doors & Thermal Check', desc: 'Clear gutters & flush downpipes/stormwater; check deck bifold door/window seals & downstairs stairwell void insulation', dep: 'Complete before peak winter rain/cold', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c16', _row: 24, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 1 of 3', title: 'Prep & Wash', desc: 'Clear deck, replace burnt/damaged boards, tighten screws, punch nails, scrub with Napisan wash & rinse', dep: 'MUST dry 24-48 hrs completely before sanding', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c17', _row: 25, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 2 of 3', title: 'Mask & Sand', desc: 'Mask rendered retaining wall/doors; drum sand main field + orbital/edge sand borders & stairs; vacuum/blow dust', dep: "Wait 24-48 hrs after Chunk 1 wash; oil same/next dry day so raw timber doesn't grey", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c18', _row: 26, month: 'Aug 2027', season: 'Winter', category: 'Backyard Reno', project: 'Backyard Undercover Deck Refinish (Optional)', chunkLabel: 'Chunk 3 of 3', title: 'Oil Coats (2 Thin Coats)', desc: 'Apply Coat 1 penetrating oil, wait manufacturer dry time, apply Coat 2', dep: 'Complete Coat 1 within 24 hrs of sanding; follow tin recoat window for Coat 2', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c19', _row: 27, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 1 of 3', title: 'Flow Test & Driveway Sleeve', desc: 'Check BYDA/private services; 9L bucket test at front-left tap; trench 250-300mm across gravel driveway & install 40-50mm rigid PVC sleeve + 19-25mm poly main', dep: 'Must complete before laying lawn laterals', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c20', _row: 28, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 2 of 3', title: 'Lawn Pop-Up Trenching & Pipe', desc: 'Slice buffalo sod & trench 50mm pop-ups across main upper lawn (300-400mm clear of L-shaped concrete path; leave nature strip off); lay poly pipe', dep: 'Flush open lines BEFORE screwing on nozzles', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c21', _row: 29, month: 'Sep 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn Sprinklers & Drip Lines', chunkLabel: 'Chunk 3 of 3', title: 'Drip Zone, Timer & Test', desc: 'Run separate 6mm/13mm drip line to upper bed & Star Jasmine pots; mount multi-zone digital timer; flush, fit nozzles/emitters & adjust spray arcs', dep: 'Complete within 1 week of Chunk 2 so turf heals smoothly', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c22', _row: 30, month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 1 of 2', title: 'Nature Strip Hand-Scrape', desc: 'Gently hand-scrape top 100-150mm max near A100 asbestos conduit (flat shovel/trowel only); lever loose slabs or prep shallow shelf for capping', dep: "Cap/topdress within 1-2 days so exposed dirt doesn't erode", effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c23', _row: 31, month: 'Oct 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Front Lawn 80/20 Topdress & Nature Strip', chunkLabel: 'Chunk 2 of 2', title: 'Mow Short & 80/20 Topdress', desc: 'Mow buffalo lawn short; spread 20-30mm 80/20 underlay (and 50-100mm over any bedrock shelf); level with rake leaving leaf tips exposed', dep: 'Water lightly & often immediately for 1-2 wks (use new pop-up timer!)', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
+      { id: 'c24', _row: 32, month: 'Nov 2027', season: 'Spring', category: 'Front Yard Reno', project: 'Spring Garden Feed & Mulch Top-Up', chunkLabel: 'Chunk 1 of 1', title: 'Feed & Mulch Top-Up', desc: 'Feed Star Jasmine with slow-release fert & natives/Banksia strictly with low-phosphorus native fert; top up mulch (50mm clear of stems/rendered wall)', dep: 'Complete before peak summer heatwaves', effort: '0.5 day', status: 'Not Started', note: '', tools: '', safety: '', steps: '' },
     ];
 
     const DEFAULT_MILESTONES = [
-      { id: 'm01', month: 'Jan 2027', category: 'Backyard Reno', title: 'Backyard Retaining Wall Render', est: 500, actual: 0, status: 'Not Started', targetDate: '2027-01-31', deferred: false },
-      { id: 'm02', month: 'Feb 2027', category: 'Front Yard Reno', title: 'Front Garage Wall Trellis (Install Only)', est: 260, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
-      { id: 'm03', month: 'Feb 2027', category: 'Front Yard Reno', title: 'Entry Path Pebble Border Refresh', est: 275, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
-      { id: 'm04', month: 'Feb 2027', category: 'Melbourne Sale', title: 'Agent Appraisals & Tax Check', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
-      { id: 'm05', month: 'Mar 2027', category: 'Melbourne Sale', title: 'Section 32, Styling & Photography', est: 3500, actual: 0, status: 'Not Started', targetDate: '2027-03-31', deferred: false },
-      { id: 'm06', month: 'Apr 2027', category: 'Front Yard Reno', title: 'Upper-Wall Waterproofing & Steel Edging', est: 450, actual: 0, status: 'Not Started', targetDate: '2027-04-30', deferred: false },
-      { id: 'm07', month: 'Apr 2027', category: 'Melbourne Sale', title: 'Launch Melbourne Apartment on Market', est: 4000, actual: 0, status: 'Not Started', targetDate: '2027-04-30', deferred: false },
-      { id: 'm08', month: 'May 2027', category: 'Front Yard Reno', title: 'Upper-Wall Coastal Native, Trailing & Banksia Planting', est: 425, actual: 0, status: 'Not Started', targetDate: '2027-05-31', deferred: false },
-      { id: 'm09', month: 'Jun 2027', category: 'Melbourne Sale', title: 'Melbourne Apartment Settlement', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-06-30', deferred: false },
-      { id: 'm10', month: 'Jun 2027', category: 'House Maintenance', title: 'Winter Envelope & Gutter Check', est: 175, actual: 0, status: 'Not Started', targetDate: '2027-06-30', deferred: false },
-      { id: 'm11', month: 'Jul 2027', category: 'Downstairs Reno', title: 'Request Downstairs Fit-Out Quotes', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-07-31', deferred: false },
-      { id: 'm12', month: 'Aug 2027', category: 'Backyard Reno', title: 'Backyard Undercover Deck Refinish (Optional)', est: 500, actual: 0, status: 'Not Started', targetDate: '2027-08-31', deferred: false },
-      { id: 'm13', month: 'Sep 2027', category: 'Front Yard Reno', title: 'Front Lawn Sprinklers & Drip Lines', est: 650, actual: 0, status: 'Not Started', targetDate: '2027-09-30', deferred: false },
-      { id: 'm14', month: 'Oct 2027', category: 'Front Yard Reno', title: 'Front Lawn 80/20 Topdress & Nature Strip', est: 550, actual: 0, status: 'Not Started', targetDate: '2027-10-31', deferred: false },
-      { id: 'm15', month: 'Nov 2027', category: 'Front Yard Reno', title: 'Spring Garden Feed & Mulch Top-Up', est: 125, actual: 0, status: 'Not Started', targetDate: '2027-11-30', deferred: false },
-      { id: 'm16', month: 'Nov 2027', category: 'Downstairs Reno', title: 'Clear Downstairs Utility Area', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-11-30', deferred: false },
-      { id: 'm17', month: 'Dec 2027', category: 'Downstairs Reno', title: 'Lock In Early 2028 Start Dates', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-12-31', deferred: false },
-      { id: 'm18', month: 'Post-2028', category: 'Front Yard Reno', title: 'L-Shaped Concrete Path Demo & Steppers', est: 2000, actual: 0, status: 'Deferred', targetDate: '—', deferred: true },
-      { id: 'm19', month: 'Post-2028', category: 'Front Yard Reno', title: 'Exposed Aggregate Driveway Resurface', est: 7000, actual: 0, status: 'Deferred', targetDate: '—', deferred: true },
+      { id: 'm01', _row: 9,  month: 'Jan 2027', category: 'Backyard Reno', title: 'Backyard Retaining Wall Render', est: 500, actual: 0, status: 'Not Started', targetDate: '2027-01-31', deferred: false },
+      { id: 'm02', _row: 10, month: 'Feb 2027', category: 'Front Yard Reno', title: 'Front Garage Wall Trellis (Install Only)', est: 260, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
+      { id: 'm03', _row: 11, month: 'Feb 2027', category: 'Front Yard Reno', title: 'Entry Path Pebble Border Refresh', est: 275, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
+      { id: 'm04', _row: 12, month: 'Feb 2027', category: 'Melbourne Sale', title: 'Agent Appraisals & Tax Check', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-02-28', deferred: false },
+      { id: 'm05', _row: 13, month: 'Mar 2027', category: 'Melbourne Sale', title: 'Section 32, Styling & Photography', est: 3500, actual: 0, status: 'Not Started', targetDate: '2027-03-31', deferred: false },
+      { id: 'm06', _row: 14, month: 'Apr 2027', category: 'Front Yard Reno', title: 'Upper-Wall Waterproofing & Steel Edging', est: 450, actual: 0, status: 'Not Started', targetDate: '2027-04-30', deferred: false },
+      { id: 'm07', _row: 15, month: 'Apr 2027', category: 'Melbourne Sale', title: 'Launch Melbourne Apartment on Market', est: 4000, actual: 0, status: 'Not Started', targetDate: '2027-04-30', deferred: false },
+      { id: 'm08', _row: 16, month: 'May 2027', category: 'Front Yard Reno', title: 'Upper-Wall Coastal Native, Trailing & Banksia Planting', est: 425, actual: 0, status: 'Not Started', targetDate: '2027-05-31', deferred: false },
+      { id: 'm09', _row: 17, month: 'Jun 2027', category: 'Melbourne Sale', title: 'Melbourne Apartment Settlement', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-06-30', deferred: false },
+      { id: 'm10', _row: 18, month: 'Jun 2027', category: 'House Maintenance', title: 'Winter Envelope & Gutter Check', est: 175, actual: 0, status: 'Not Started', targetDate: '2027-06-30', deferred: false },
+      { id: 'm11', _row: 19, month: 'Jul 2027', category: 'Downstairs Reno', title: 'Request Downstairs Fit-Out Quotes', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-07-31', deferred: false },
+      { id: 'm12', _row: 20, month: 'Aug 2027', category: 'Backyard Reno', title: 'Backyard Undercover Deck Refinish (Optional)', est: 500, actual: 0, status: 'Not Started', targetDate: '2027-08-31', deferred: false },
+      { id: 'm13', _row: 21, month: 'Sep 2027', category: 'Front Yard Reno', title: 'Front Lawn Sprinklers & Drip Lines', est: 650, actual: 0, status: 'Not Started', targetDate: '2027-09-30', deferred: false },
+      { id: 'm14', _row: 22, month: 'Oct 2027', category: 'Front Yard Reno', title: 'Front Lawn 80/20 Topdress & Nature Strip', est: 550, actual: 0, status: 'Not Started', targetDate: '2027-10-31', deferred: false },
+      { id: 'm15', _row: 23, month: 'Nov 2027', category: 'Front Yard Reno', title: 'Spring Garden Feed & Mulch Top-Up', est: 125, actual: 0, status: 'Not Started', targetDate: '2027-11-30', deferred: false },
+      { id: 'm16', _row: 24, month: 'Nov 2027', category: 'Downstairs Reno', title: 'Clear Downstairs Utility Area', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-11-30', deferred: false },
+      { id: 'm17', _row: 25, month: 'Dec 2027', category: 'Downstairs Reno', title: 'Lock In Early 2028 Start Dates', est: 0, actual: 0, status: 'Not Started', targetDate: '2027-12-31', deferred: false },
+      { id: 'm18', _row: 26, month: 'Post-2028', category: 'Front Yard Reno', title: 'L-Shaped Concrete Path Demo & Steppers', est: 2000, actual: 0, status: 'Deferred', targetDate: '—', deferred: true },
+      { id: 'm19', _row: 27, month: 'Post-2028', category: 'Front Yard Reno', title: 'Exposed Aggregate Driveway Resurface', est: 7000, actual: 0, status: 'Deferred', targetDate: '—', deferred: true },
     ];
 
     const MONTHS_ORDER = [
@@ -424,6 +509,28 @@
 
     let state = loadState();
     let activeNoteChunkId = null;
+
+    function getScriptUrl() {
+      return localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_SCRIPT_URL;
+    }
+
+    function setSyncPill(text, dotClass) {
+      const pill = document.getElementById('sync-status-pill');
+      pill.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass}"></span> ${text}`;
+    }
+
+    function pick(obj, keys, fallback = '') {
+      for (const k of keys) {
+        if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return obj[k];
+      }
+      return fallback;
+    }
+
+    function parseNum(val) {
+      if (typeof val === 'number') return val;
+      const n = parseFloat(String(val || '').replace(/[^0-9.-]/g, ''));
+      return isNaN(n) ? 0 : n;
+    }
 
     function loadState() {
       try {
@@ -451,12 +558,209 @@
       }
     }
 
+    async function loadFromSheet(manual = false) {
+      const url = getScriptUrl();
+      if (!url) {
+        setSyncPill('Local Only', 'bg-amber-400');
+        if (manual) openSettingsModal();
+        return;
+      }
+
+      setSyncPill('Syncing...', 'bg-amber-300 animate-pulse');
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Sync failed');
+
+        if (Array.isArray(data.schedule) && data.schedule.length) {
+          const prevByRow = Object.fromEntries(state.chunks.map(c => [c._row, c]));
+          state.chunks = data.schedule.map((r, i) => {
+            const existing = prevByRow[r._row] || DEFAULT_CHUNKS[i] || {};
+            const month = pick(r, ['Month'], existing.month || '');
+            const seasonObj = MONTHS_ORDER.find(m => m.month === month);
+            const rawChunkNum = pick(r, ['Chunk #'], '');
+            return {
+              id: existing.id || `c_r${r._row}`,
+              _row: r._row,
+              month,
+              season: seasonObj ? seasonObj.season : (existing.season || '2027'),
+              category: pick(r, ['Category'], existing.category || ''),
+              project: pick(r, ['Project / Milestone', 'Activity / Milestone'], existing.project || ''),
+              chunkLabel: rawChunkNum ? `Chunk ${rawChunkNum}` : (existing.chunkLabel || 'Chunk'),
+              title: existing.title || pick(r, ['Half-Day Activity (~0.5 Day)', 'Half-Day Activity'], '').split(':')[0],
+              desc: pick(r, ['Half-Day Activity (~0.5 Day)', '~1/2 Day Activity', 'Half-Day Activity'], existing.desc || ''),
+              dep: pick(r, ['Time Dependency & Sequencing', 'Time Dependency / Window Rule', 'Time Dependency'], existing.dep || ''),
+              effort: pick(r, ['Est. Effort'], existing.effort || '0.5 day'),
+              status: pick(r, ['Status'], existing.status || 'Not Started'),
+              note: existing.note || '',
+              tools: String(pick(r, ['Tools & Materials'], existing.tools || '')),
+              safety: String(pick(r, ['Safety / Pro-Tip'], existing.safety || '')),
+              steps: String(pick(r, ['Walkthrough Steps'], existing.steps || '')),
+            };
+          });
+        }
+
+        if (Array.isArray(data.tracker) && data.tracker.length) {
+          state.milestones = data.tracker.map((r, i) => {
+            const month = pick(r, ['Month'], '');
+            const isDeferred = month === 'Post-2028' || pick(r, ['Status']) === 'Deferred';
+            const rawDate = pick(r, ['Target Completion Date'], '—');
+            const targetDate = String(rawDate).includes('T') ? String(rawDate).split('T')[0] : String(rawDate);
+            return {
+              id: `m_r${r._row}`,
+              _row: r._row,
+              month,
+              category: pick(r, ['Category'], ''),
+              title: pick(r, ['Activity / Milestone'], ''),
+              est: parseNum(pick(r, ['Estimated Cost (AUD)'], 0)),
+              actual: parseNum(pick(r, ['Actual Cost (AUD)'], 0)),
+              status: pick(r, ['Status'], isDeferred ? 'Deferred' : 'Not Started'),
+              targetDate,
+              deferred: isDeferred,
+            };
+          });
+        }
+
+        saveState();
+        populateMonthFilter();
+        updateKPIs();
+        renderSchedule();
+        renderBudgetTable();
+        renderTimeline();
+        setSyncPill('Synced w/ Sheet', 'bg-emerald-400');
+        if (manual) showToast('Synced latest from Google Sheet');
+      } catch (err) {
+        console.error(err);
+        setSyncPill('Offline (Cached)', 'bg-rose-400');
+        if (manual) showToast('Could not reach Sheet — using cached data');
+      }
+    }
+
+    async function postUpdate(tab, row, column, value) {
+      const url = getScriptUrl();
+      if (!url || !row) return;
+      setSyncPill('Saving...', 'bg-amber-300 animate-pulse');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({ tab, row, column, value })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Save failed');
+        setSyncPill('Synced w/ Sheet', 'bg-emerald-400');
+      } catch (err) {
+        console.error(err);
+        setSyncPill('Save failed', 'bg-rose-400');
+        showToast('Saved locally — Sheet sync failed');
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById('script-url-input').value = getScriptUrl();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      const val = document.getElementById('script-url-input').value.trim();
+      if (val) {
+        localStorage.setItem(STORAGE_KEY_URL, val);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_URL);
+      }
+      closeSettingsModal();
+      loadFromSheet(true);
+    }
+
+    function getChecksMap() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_CHECKS) || '{}'); }
+      catch { return {}; }
+    }
+
+    function toggleToolCheck(key, checked) {
+      const map = getChecksMap();
+      map[key] = checked;
+      localStorage.setItem(STORAGE_KEY_CHECKS, JSON.stringify(map));
+    }
+
+    function openWalkthroughModal(id) {
+      const chunk = state.chunks.find(c => c.id === id);
+      if (!chunk) return;
+
+      document.getElementById('wt-subtitle').textContent = `${chunk.month} • ${chunk.chunkLabel} • ${chunk.project}`;
+      document.getElementById('wt-title').textContent = chunk.title;
+
+      const warnEl = document.getElementById('wt-warning');
+      if (chunk.safety) {
+        document.getElementById('wt-warning-text').textContent = chunk.safety;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      const depEl = document.getElementById('wt-dep');
+      if (chunk.dep) {
+        document.getElementById('wt-dep-text').textContent = chunk.dep;
+        depEl.classList.remove('hidden');
+      } else {
+        depEl.classList.add('hidden');
+      }
+
+      const checks = getChecksMap();
+      const tools = String(chunk.tools || '').split(',').map(s => s.trim()).filter(Boolean);
+      const toolsWrap = document.getElementById('wt-tools-wrap');
+      if (tools.length) {
+        toolsWrap.classList.remove('hidden');
+        document.getElementById('wt-tools-list').innerHTML = tools.map((t, idx) => {
+          const key = `${chunk.id}_t${idx}`;
+          const checked = checks[key] ? 'checked' : '';
+          return `
+            <li class="flex items-start gap-2.5">
+              <input type="checkbox" ${checked} onchange="toggleToolCheck('${key}', this.checked)" class="mt-0.5 w-4 h-4 rounded accent-sage-700 cursor-pointer shrink-0" />
+              <span class="leading-snug">${t}</span>
+            </li>
+          `;
+        }).join('');
+      } else {
+        toolsWrap.classList.add('hidden');
+      }
+
+      const steps = String(chunk.steps || '')
+        .split(/(?=\b\d+\.\s)/)
+        .map(s => s.replace(/^\d+\.\s*/, '').trim())
+        .filter(Boolean);
+      const stepsWrap = document.getElementById('wt-steps-wrap');
+      if (steps.length) {
+        stepsWrap.classList.remove('hidden');
+        document.getElementById('wt-steps-list').innerHTML = steps.map((s, idx) => `
+          <li class="flex items-start gap-3">
+            <span class="shrink-0 w-6 h-6 rounded-full bg-sage-100 text-sage-800 text-xs font-bold flex items-center justify-center mt-0.5">${idx + 1}</span>
+            <span class="leading-relaxed">${s}</span>
+          </li>
+        `).join('');
+      } else {
+        stepsWrap.classList.add('hidden');
+      }
+
+      const emptyEl = document.getElementById('wt-empty');
+      emptyEl.classList.toggle('hidden', tools.length > 0 || steps.length > 0 || Boolean(chunk.safety));
+
+      document.getElementById('walkthrough-modal').classList.remove('hidden');
+    }
+
+    function closeWalkthroughModal() {
+      document.getElementById('walkthrough-modal').classList.add('hidden');
+    }
+
     function showToast(msg) {
       const toast = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
       toast.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
     }
 
     function formatCurrency(num) {
@@ -493,6 +797,7 @@
       const pct = totalChunks ? Math.round((doneChunks / totalChunks) * 100) : 0;
 
       document.getElementById('kpi-chunks-count').textContent = `${doneChunks} / ${totalChunks}`;
+      document.getElementById('tab-count-chunks').textContent = `(${totalChunks})`;
       document.getElementById('kpi-percent').textContent = `${pct}%`;
       document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
 
@@ -527,20 +832,18 @@
         document.getElementById('kpi-next-project').textContent = `${nextChunk.project} (${nextChunk.chunkLabel})`;
       } else {
         document.getElementById('kpi-next-month').textContent = 'All Done!';
-        document.getElementById('kpi-next-title').textContent = 'All 24 chunks completed';
+        document.getElementById('kpi-next-title').textContent = `All ${totalChunks} chunks completed`;
         document.getElementById('kpi-next-project').textContent = 'Engadine 2027 DIY complete';
       }
     }
 
     function populateMonthFilter() {
       const sel = document.getElementById('filter-month');
-      const months = [...new Set(state.chunks.map(c => c.month))];
-      months.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = m;
-        sel.appendChild(opt);
-      });
+      const current = sel.value || 'All';
+      const months = [...new Set(state.chunks.map(c => c.month).filter(Boolean))];
+      sel.innerHTML = '<option value="All">All Months</option>' +
+        months.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (months.includes(current)) sel.value = current;
     }
 
     function cycleChunkStatus(id) {
@@ -554,6 +857,7 @@
       renderSchedule();
       renderTimeline();
       showToast(`${chunk.title} → ${next}`);
+      postUpdate('Half-Day Schedule', chunk._row, 'Status', next);
     }
 
     function renderSchedule() {
@@ -567,7 +871,7 @@
         if (catFilter !== 'All' && c.category !== catFilter) return false;
         if (statusFilter !== 'All' && c.status !== statusFilter) return false;
         if (search) {
-          const hay = `${c.title} ${c.desc} ${c.dep} ${c.project} ${c.month} ${c.note}`.toLowerCase();
+          const hay = `${c.title} ${c.desc} ${c.dep} ${c.project} ${c.month} ${c.note} ${c.tools} ${c.steps}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -608,42 +912,50 @@
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              ${items.map(c => `
-                <article class="bg-white rounded-2xl border ${c.status === 'Completed' ? 'border-emerald-200 bg-emerald-50/20' : 'border-slatewarm-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
-                  <div class="space-y-2.5">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sage-900 text-white">${c.chunkLabel}</span>
-                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${getCategoryBadgeClass(c.category)}">${c.category}</span>
-                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slatewarm-100 text-slatewarm-700">${c.effort}</span>
+              ${items.map(c => {
+                const hasWalkthrough = Boolean(c.tools || c.steps || c.safety);
+                return `
+                  <article class="bg-white rounded-2xl border ${c.status === 'Completed' ? 'border-emerald-200 bg-emerald-50/20' : 'border-slatewarm-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+                    <div class="space-y-2.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sage-900 text-white">${c.chunkLabel}</span>
+                          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${getCategoryBadgeClass(c.category)}">${c.category}</span>
+                          <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slatewarm-100 text-slatewarm-700">${c.effort}</span>
+                        </div>
+                        <button onclick="cycleChunkStatus('${c.id}')" title="Click to cycle status" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${getStatusStyle(c.status)}">
+                          ${c.status}
+                        </button>
                       </div>
-                      <button onclick="cycleChunkStatus('${c.id}')" title="Click to cycle status" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${getStatusStyle(c.status)}">
-                        ${c.status}
+                      <div>
+                        <p class="text-xs font-medium text-sage-700">${c.project}</p>
+                        <h4 class="text-sm font-bold text-slatewarm-900 ${c.status === 'Completed' ? 'line-through opacity-70' : ''}">${c.title}</h4>
+                      </div>
+                      <p class="text-xs text-slatewarm-700 leading-relaxed">${c.desc}</p>
+                      <div class="text-[11px] font-medium text-amber-900 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2 flex items-start gap-2">
+                        <svg class="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>${c.dep}</span>
+                      </div>
+                    </div>
+                    <div class="pt-2.5 border-t border-slatewarm-100 flex items-center justify-between gap-2">
+                      <button onclick="openNoteModal('${c.id}')" class="text-xs font-medium text-sage-700 hover:text-sage-900 flex items-center gap-1.5 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        ${c.note ? 'Edit Note' : 'Add Note'}
+                      </button>
+                      <button onclick="openWalkthroughModal('${c.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${hasWalkthrough ? 'bg-sage-700 text-white hover:bg-sage-800 shadow-sm' : 'bg-sage-50 text-sage-800 border border-sage-200 hover:bg-sage-100'}">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-6 9l2 2 4-4"/>
+                        </svg>
+                        Walkthrough
                       </button>
                     </div>
-                    <div>
-                      <p class="text-xs font-medium text-sage-700">${c.project}</p>
-                      <h4 class="text-sm font-bold text-slatewarm-900 ${c.status === 'Completed' ? 'line-through opacity-70' : ''}">${c.title}</h4>
-                    </div>
-                    <p class="text-xs text-slatewarm-700 leading-relaxed">${c.desc}</p>
-                    <div class="text-[11px] font-medium text-amber-900 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2 flex items-start gap-2">
-                      <svg class="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                      </svg>
-                      <span>${c.dep}</span>
-                    </div>
-                  </div>
-                  <div class="pt-2 border-t border-slatewarm-100 flex items-center justify-between gap-2">
-                    <button onclick="openNoteModal('${c.id}')" class="text-xs font-medium text-sage-700 hover:text-sage-900 flex items-center gap-1.5 transition">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                      </svg>
-                      ${c.note ? 'Edit Note' : 'Add Note'}
-                    </button>
-                    ${c.note ? `<span class="text-[11px] text-slatewarm-700 bg-slatewarm-100 px-2 py-0.5 rounded-full truncate max-w-[180px]" title="${c.note.replace(/"/g, '&quot;')}">${c.note}</span>` : ''}
-                  </div>
-                </article>
-              `).join('')}
+                  </article>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -675,7 +987,7 @@
         chunk.note = document.getElementById('modal-note-input').value.trim();
         saveState();
         renderSchedule();
-        showToast('Note saved');
+        showToast('Note saved locally');
       }
       closeNoteModal();
     }
@@ -688,6 +1000,7 @@
       saveState();
       updateKPIs();
       renderBudgetTable();
+      postUpdate('2027 Tracker', m._row, 'Actual Cost (AUD)', m.actual);
     }
 
     function updateMilestoneStatus(id, val) {
@@ -697,6 +1010,7 @@
       saveState();
       renderBudgetTable();
       showToast(`${m.title} → ${val}`);
+      postUpdate('2027 Tracker', m._row, 'Status', val);
     }
 
     function renderBudgetTable() {
@@ -829,7 +1143,9 @@
         chunks: JSON.parse(JSON.stringify(DEFAULT_CHUNKS)),
         milestones: JSON.parse(JSON.stringify(DEFAULT_MILESTONES)),
       };
+      localStorage.removeItem(STORAGE_KEY_CHECKS);
       saveState();
+      populateMonthFilter();
       updateKPIs();
       renderSchedule();
       renderBudgetTable();
@@ -839,9 +1155,9 @@
     }
 
     function exportCSV() {
-      const headers = ['Month', 'Season', 'Category', 'Project', 'Chunk', 'Title', 'Description', 'Time Dependency', 'Effort', 'Status', 'Notes'];
+      const headers = ['Month', 'Season', 'Category', 'Project', 'Chunk', 'Title', 'Description', 'Time Dependency', 'Effort', 'Status', 'Tools & Materials', 'Safety / Pro-Tip', 'Walkthrough Steps', 'Notes'];
       const rows = state.chunks.map(c => [
-        c.month, c.season, c.category, c.project, c.chunkLabel, c.title, c.desc, c.dep, c.effort, c.status, c.note || ''
+        c.month, c.season, c.category, c.project, c.chunkLabel, c.title, c.desc, c.dep, c.effort, c.status, c.tools || '', c.safety || '', c.steps || '', c.note || ''
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
 
       const csv = [headers.join(','), ...rows].join('\n');
@@ -857,12 +1173,13 @@
       showToast('CSV exported');
     }
 
-    // Initialize
+    // Initialize with instant local/default render, then sync live from Google Sheets
     populateMonthFilter();
     updateKPIs();
     renderSchedule();
     renderBudgetTable();
     renderTimeline();
+    loadFromSheet(false);
   </script>
 </body>
 </html>
