@@ -559,6 +559,8 @@
     }
 
     async function loadFromSheet(manual = false) {
+
+      
       const url = getScriptUrl();
       if (!url) {
         setSyncPill('Local Only', 'bg-amber-400');
@@ -600,25 +602,31 @@
           });
         }
 
-        if (Array.isArray(data.tracker) && data.tracker.length) {
-          state.milestones = data.tracker.map((r, i) => {
-            const month = pick(r, ['Month'], '');
-            const isDeferred = month === 'Post-2028' || pick(r, ['Status']) === 'Deferred';
-            const rawDate = pick(r, ['Target Completion Date'], '—');
-            const targetDate = String(rawDate).includes('T') ? String(rawDate).split('T')[0] : String(rawDate);
-            return {
-              id: `m_r${r._row}`,
-              _row: r._row,
-              month,
-              category: pick(r, ['Category'], ''),
-              title: pick(r, ['Activity / Milestone'], ''),
-              est: parseNum(pick(r, ['Estimated Cost (AUD)'], 0)),
-              actual: parseNum(pick(r, ['Actual Cost (AUD)'], 0)),
-              status: pick(r, ['Status'], isDeferred ? 'Deferred' : 'Not Started'),
-              targetDate,
-              deferred: isDeferred,
-            };
-          });
+if (Array.isArray(data.tracker) && data.tracker.length) {
+          state.milestones = data.tracker
+            .filter(r => {
+              const m = String(pick(r, ['Month'], '')).toLowerCase();
+              const t = String(pick(r, ['Activity / Milestone'], '')).toLowerCase();
+              return !m.includes('total') && !t.includes('total');
+            })
+            .map((r, i) => {
+              const month = pick(r, ['Month'], '');
+              const isDeferred = month === 'Post-2028' || pick(r, ['Status']) === 'Deferred';
+              const rawDate = pick(r, ['Target Completion Date'], '—');
+              const targetDate = String(rawDate).includes('T') ? String(rawDate).split('T')[0] : String(rawDate);
+              return {
+                id: `m_r${r._row}`,
+                _row: r._row,
+                month,
+                category: pick(r, ['Category'], ''),
+                title: pick(r, ['Activity / Milestone'], ''),
+                est: parseNum(pick(r, ['Estimated Cost (AUD)'], 0)),
+                actual: parseNum(pick(r, ['Actual Cost (AUD)'], 0)),
+                status: pick(r, ['Status'], isDeferred ? 'Deferred' : 'Not Started'),
+                targetDate,
+                deferred: isDeferred,
+              };
+            });
         }
 
         saveState();
