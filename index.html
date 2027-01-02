@@ -671,10 +671,10 @@
               effort: pick(r, ['Est. Effort'], existing.effort || '0.5 day'),
               status: pick(r, ['Status'], existing.status || 'Not Started'),
               note: existing.note || '',
-              tools: String(pick(r, ['Tools & Materials'], existing.tools || '')),
-              safety: String(pick(r, ['Safety / Pro-Tip'], existing.safety || '')),
-              steps: String(pick(r, ['Walkthrough Steps'], existing.steps || '')),
-              videos: String(pick(r, ['Video Guides'], existing.videos || '')),
+              tools: String(r['Tools & Materials'] ?? ''),
+safety: String(r['Safety / Pro-Tip'] ?? ''),
+steps: String(r['Walkthrough Steps'] ?? ''),
+videos: String(r['Video Guides'] ?? ''),
             };
           });
         }
