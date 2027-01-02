@@ -1210,6 +1210,15 @@ const activeMilestones = state.milestones.filter(m => !m.deferred);
       postUpdate('2027 Tracker', m._row, 'Status', val);
     }
 
+    function normalizeStageName(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/\(.*?\)/g, '')
+        .replace(/\b(backyard|front|install only|refresh|batch)\b/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
     function renderBudgetTable() {
       const tbody = document.getElementById('budget-table-body');
       let estActive = 0;
@@ -1227,18 +1236,29 @@ const activeMilestones = state.milestones.filter(m => !m.deferred);
           else if (variance < 0) varHtml = `<span class="text-emerald-600 font-semibold">${formatCurrency(variance)}</span>`;
           else varHtml = `<span class="text-sage-700 font-semibold">$0</span>`;
         }
-        const matForMonth = (state.materials || [])
-          .filter(x => x['Month'] === m.month && ['Need to Buy', 'Purchased'].includes(x['Status'] || 'Need to Buy'))
+
+        const mMonth = String(m.month || '').trim().toLowerCase();
+        const mStage = normalizeStageName(m.title);
+        const milestoneMaterials = (state.materials || []).filter(x => {
+          const xMonth = String(x['Month'] || '').trim().toLowerCase();
+          if (xMonth !== mMonth) return false;
+          const st = x['Status'] || 'Need to Buy';
+          if (!['Need to Buy', 'Purchased'].includes(st)) return false;
+          const xStage = normalizeStageName(x['Project / Stage']);
+          return !mStage || !xStage || xStage.includes(mStage) || mStage.includes(xStage);
+        });
+
+        const matForMilestone = milestoneMaterials
           .reduce((s, x) => s + parseNum(x['Est. Price (AUD)'] || 0), 0);
-        const showMatBadge = !m.deferred && m.category !== 'Melbourne Sale' && m.est > 0 && matForMonth > 0;
+        const showMatBadge = !m.deferred && m.category !== 'Melbourne Sale' && m.est > 0 && matForMilestone > 0;
 
         return `
           <tr class="${m.deferred ? 'bg-slatewarm-50/70 opacity-75' : 'hover:bg-sage-50/40'} transition">
             <td class="py-3 px-4 font-semibold whitespace-nowrap">${m.month}</td>
             <td class="py-3 px-4 whitespace-nowrap"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${getCategoryBadgeClass(m.category)}">${m.category}</span></td>
-           <td class="py-3 px-4 font-medium text-slatewarm-900">
+            <td class="py-3 px-4 font-medium text-slatewarm-900">
               ${m.title}
-              ${showMatBadge ? `<div class="text-[11px] font-medium text-sage-700 mt-0.5">Materials list: ${formatCurrency(matForMonth)} • Buffer: ${formatCurrency(Math.max(0, m.est - matForMonth))}</div>` : ''}
+              ${showMatBadge ? `<div class="text-[11px] font-medium text-sage-700 mt-0.5">Materials list: ${formatCurrency(matForMilestone)} • Buffer: ${formatCurrency(Math.max(0, m.est - matForMilestone))}</div>` : ''}
             </td>
             <td class="py-3 px-4 text-right font-medium">${formatCurrency(m.est)}</td>
             <td class="py-3 px-4 text-right">
