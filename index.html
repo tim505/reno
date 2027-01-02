@@ -802,13 +802,17 @@
 const checks = getChecksMap();
       const chunkNumMatch = String(chunk.chunkLabel || '').match(/\d+/);
       const chunkNum = chunkNumMatch ? chunkNumMatch[0] : '';
+      const cMonth = String(chunk.month || '').trim().toLowerCase();
+      const cStage = normalizeStageName(chunk.project);
 
-      // Match live items from Materials & Sourcing by Month + Chunk #
+      // Match live items from Materials & Sourcing by Month + Chunk # + Project/Stage
       const linkedMaterials = (state.materials || []).filter(m => {
         const mMonth = String(m['Month'] || '').trim().toLowerCase();
-        const cMonth = String(chunk.month || '').trim().toLowerCase();
         const mChunk = String(m['Chunk #'] || '').trim();
-        return mMonth === cMonth && mChunk === chunkNum;
+        if (mMonth !== cMonth || mChunk !== chunkNum) return false;
+
+        const mStage = normalizeStageName(m['Project / Stage']);
+        return !cStage || !mStage || mStage.includes(cStage) || cStage.includes(mStage);
       });
 
       const statusColors = {
